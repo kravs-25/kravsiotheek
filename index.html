@@ -100,7 +100,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
    Zoeken op AniList werkt ook in de preview. */
 (function () {
   if (window.LOKET) return;
-  const KEY = 'kollectie-preview-v2';
+  const KEY = 'kollectie-preview-v3';
   const CDN = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
   function demo() {
     const nu = Date.now(), dag = 864e5;
@@ -150,6 +150,18 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       ['g7', 'Starfield', 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Starfield_-_game_cover.png', 'dropped', '', 'Pc', 2023, '']
     ];
     G.forEach(([id, naam, plaatje, status, rating, platform, jaar, notitie], k) => titels.push({ id, soort: 'game', naam, plaatje, status, rating, platform, jaar, notitie, bronId: '', toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
+    const OL = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`;
+    const B = [ // id, naam, schrijver, isbn, status, cijfer, type, jaar, notitie
+      ['b1', 'Atomic Habits', 'James Clear', '9780735211292', 'finished', 8.5, 'Zelfhulp', 2018, 'Kleine stappen, elke dag.'],
+      ['b2', 'De kracht van het nu', 'Eckhart Tolle', '9781577314806', 'finished', 7.5, 'Spiritualiteit', 1997, ''],
+      ['b3', 'Man’s Search for Meaning', 'Viktor E. Frankl', '9780807014271', 'finished', 9.2, 'Psychologie', 1946, ''],
+      ['b4', 'Thinking, Fast and Slow', 'Daniel Kahneman', '9780374533557', 'dropped', 6, 'Psychologie', 2011, 'Te taai voor het slapengaan.'],
+      ['b5', 'The Subtle Art of Not Giving a F*ck', 'Mark Manson', '9780062457714', 'finished', 7, 'Zelfhulp', 2016, ''],
+      ['b6', 'Ikigai', 'Héctor García, Francesc Miralles', '9780143130727', 'towatch', '', 'Zelfhulp', 2016, ''],
+      ['b7', 'Project Hail Mary', 'Andy Weir', '9780593135204', 'towatch', '', 'Roman', 2021, ''],
+      ['b8', 'Sapiens', 'Yuval Noah Harari', '9780062316097', 'finished', 8, 'Geschiedenis', 2011, '']
+    ];
+    B.forEach(([id, naam, schrijver, isbn, status, rating, type, jaar, notitie], k) => titels.push({ id, soort: 'boek', naam, schrijver, plaatje: OL(isbn), status, rating, type, jaar, notitie, boekId: '', toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
     return { titels, delen, instellingen: [{ id: 'taal', waarde: 'engels' }] };
   }
   let db = null;
@@ -197,6 +209,7 @@ const ICONEN = {
   'vinkje': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   'kruis': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   'controller': '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M7.2 5.5h9.6a5 5 0 0 1 4.9 4.1l1 5.6a3.3 3.3 0 0 1-5.8 2.7l-1.4-1.6H8.5l-1.4 1.6a3.3 3.3 0 0 1-5.8-2.7l1-5.6a5 5 0 0 1 4.9-4.1zM6.6 9v1.7H4.9v2.2h1.7v1.7h2.2v-1.7h1.7v-2.2H8.8V9zm9.9.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm-1.9 2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm3.8 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>',
+  'boek': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 2.5H18A1.5 1.5 0 0 1 19.5 4v12.5a1 1 0 0 1-1 1H6.8a1.25 1.25 0 0 0 0 2.5h11.7a1 1 0 0 1 0 2H6.8a3.3 3.3 0 0 1-3.3-3.3V5.5a3 3 0 0 1 3-3z"/></svg>',
   'bladwijzer': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2.5h10a2 2 0 0 1 2 2V21l-7-4.2L5 21V4.5a2 2 0 0 1 2-2z"/></svg>',
   'vonk': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/><circle cx="19" cy="19" r="2.2"/></svg>',
   'ontkoppel': '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM7.4 10.7a1.3 1.3 0 0 0 0 2.6h9.2a1.3 1.3 0 0 0 0-2.6z"/></svg>',
@@ -325,6 +338,7 @@ const isGestopt = t => t.status === GESTOPT;
 function statusVan(t) {
   if (isGestopt(t)) return GESTOPT;
   if (t.soort === 'game') return 'finished';   // een game is altijd afgerond: Uitgespeeld of Gestopt
+  if (t.soort === 'boek') return t.status === 'towatch' ? 'towatch' : 'finished';   // Wil lezen, Gelezen (of Gestopt, hierboven)
   const alle = delenVan(t.id), sz = seizoenenVan(t.id);
   if (!alle.some(d => getal(d.gezien) > 0)) return 'towatch';
   if ((sz.length ? sz : alle).some(d => getal(d.gezien) < beschikbaar(d))) return 'watching';
@@ -365,19 +379,22 @@ const stKleur = id => `var(--status-${STATUSSEN.some(s => s.id === id) ? id : 't
 const VIEWS = {
   anime: { titel: 'Anime', teken: tekenAnime },
   games: { titel: 'Games', teken: tekenGames, titels: false },
+  boeken: { titel: 'Boeken', teken: tekenBoeken, titels: false },
   instellingen: { titel: 'Instellingen', teken: tekenInst }
 };
 /** Het schermmenu onder de titel (titel-schakelaar). */
 function zetMenu(tab) {
-  const n = D() ? D().titels.filter(t => t.soort === 'anime').length : '', ng = D() ? D().titels.filter(t => t.soort === 'game').length : '';
+  const tel = soort => D() ? D().titels.filter(t => t.soort === soort).length : '', n = tel('anime'), ng = tel('game'), nb = tel('boek');
   const knop = (id, icoon, naam, aantal) => `<button type="button" role="menuitem" data-act="tab" data-tab="${id}"${tab === id ? ' aria-current="page"' : ''}>${ico(icoon)}${naam}<span class="n">${aantal}</span></button>`;
-  $('#schermmenu').innerHTML = knop('anime', 'tv', 'Anime', n) + knop('games', 'controller', 'Games', ng) + '<hr>' + knop('instellingen', 'schuifjes', 'Instellingen', '');
+  $('#schermmenu').innerHTML = knop('anime', 'tv', 'Anime', n) + knop('games', 'controller', 'Games', ng) + knop('boeken', 'boek', 'Boeken', nb) + '<hr>' + knop('instellingen', 'schuifjes', 'Instellingen', '');
 }
 function wissel(tab) {
   S.tab = tab;
   S.titelOpen = null;
   S.lijst = null;
   S.gameZoek = null;
+  S.boekZoek = null;
+  S.boekLijst = null;
   menuDicht();
   teken();
   $('#scroller').scrollTop = 0;
@@ -884,6 +901,226 @@ async function openGamePlaatjes(id) {
   }
 }
 
+/* ---------- Boeken: lijst van gelezen boeken ----------
+   Gelezen, Gestopt of Wil lezen (je kiest zelf). Per type (kopje), op cijfer.
+   Zoeken via Google Books, live via het loket (Apps Script, sleutel in BOOKS_KEY); in de preview direct, met Open Library als reserve.
+   Het type komt uit de categorie van Google Books, vertaald; zelf te wijzigen. */
+const BOEK_STATUSSEN = [['finished', 'Gelezen'], [GESTOPT, 'Gestopt'], ['towatch', 'Wil lezen']];
+const boekStatusNaam = id => (BOEK_STATUSSEN.find(a => a[0] === id) || BOEK_STATUSSEN[0])[1];
+const BOEK_FILTERS = [['alles', 'Alles'], ['finished', 'Gelezen'], [GESTOPT, 'Gestopt']];
+const boekTitels = () => D().titels.filter(t => t.soort === 'boek');
+const boekMetBron = id => boekTitels().find(t => t.boekId && t.boekId === id);
+/** Hoofdcategorieën van Google Books (BISAC) in het Nederlands. Onbekend: de categorie zoals hij is. */
+const BOEK_TYPES = {
+  'self-help': 'Zelfhulp', 'psychology': 'Psychologie', 'body, mind & spirit': 'Spiritualiteit', 'philosophy': 'Filosofie',
+  'religion': 'Religie', 'fiction': 'Roman', 'juvenile fiction': 'Jeugdboek', 'young adult fiction': 'Young adult',
+  'biography & autobiography': 'Biografie', 'business & economics': 'Zakelijk', 'health & fitness': 'Gezondheid',
+  'family & relationships': 'Relaties', 'history': 'Geschiedenis', 'science': 'Wetenschap', 'comics & graphic novels': 'Strip',
+  'cooking': 'Koken', 'travel': 'Reizen', 'social science': 'Maatschappij', 'political science': 'Politiek', 'poetry': 'Poëzie',
+  'education': 'Onderwijs', 'art': 'Kunst', 'medical': 'Medisch', 'sports & recreation': 'Sport', 'nature': 'Natuur',
+  'true crime': 'True crime', 'humor': 'Humor', 'literary criticism': 'Literatuur', 'literary collections': 'Literatuur',
+  'computers': 'Computers', 'technology & engineering': 'Techniek', 'music': 'Muziek', 'drama': 'Toneel',
+  'language arts & disciplines': 'Taal', 'foreign language study': 'Taal', 'parenting': 'Opvoeden', 'mathematics': 'Wiskunde'
+};
+/* Open Library (reserve in de preview): losse onderwerpen, het eerste dat past */
+const OL_TYPES = [[/self-help|self-actuali|zelfhulp|levenskunst|zelfverwerkelijking|personal growth|success/i, 'Zelfhulp'],
+  [/psycholog/i, 'Psychologie'], [/spiritual|meditation|mindfulness/i, 'Spiritualiteit'], [/philosoph|stoic/i, 'Filosofie'],
+  [/biograph/i, 'Biografie'], [/business|management|economics/i, 'Zakelijk'], [/history/i, 'Geschiedenis'], [/fiction|roman/i, 'Roman']];
+const typeUitCategorie = c => { c = String(c || '').split('/')[0].trim(); return c ? (BOEK_TYPES[c.toLowerCase()] || c) : ''; };
+const typeUitOnderwerpen = lijst => { for (const [re, n] of OL_TYPES) if ((lijst || []).some(x => re.test(x))) return n; return ''; };
+const typeVan = t => t.type || '';
+const opType = (a, b) => a.localeCompare(b, 'nl', { sensitivity: 'base' });
+const alleTypes = () => [...new Set(boekTitels().map(typeVan).filter(Boolean))].sort(opType);
+const https = u => String(u || '').replace(/^http:/, 'https:').replace(/&edge=curl/, '');
+
+function tekenBoeken() {
+  if (S.titelOpen) return tekenBoek();
+  if (S.boekLijst === 'wil') return tekenWilLezen();
+  zetKop('Boeken');
+  $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Boek toevoegen');
+  const zoekt = S.boekZoek != null, nWil = boekTitels().filter(t => statusVan(t) === 'towatch').length;
+  $('#topextra').innerHTML = `<button type="button" class="round" data-act="boek-wil" aria-label="Wil lezen${nWil ? ', ' + nWil : ''}">${ico('bladwijzer')}</button>
+    <button type="button" class="round${zoekt ? ' aan' : ''}" data-act="boek-zoek" aria-pressed="${zoekt}" aria-label="${zoekt ? 'Zoeken sluiten' : 'Zoek in je boeken'}">${ico('zoeken')}</button>`;
+  if (zoekt) {
+    const had = document.activeElement && document.activeElement.id === 'bs-zoek';
+    $('#headerextra').innerHTML = `<div class="add"><span class="zoekveld"><input class="field" type="search" id="bs-zoek" value="${esc(S.boekZoek)}" placeholder="Zoek in je boeken" autocomplete="off" enterkeyhint="search" aria-label="Zoek in je boeken"></span></div>`;
+    if (had) $('#bs-zoek').focus();
+    return tekenBoekTreffers();
+  }
+  const ts = boekTitels().filter(t => statusVan(t) !== 'towatch');
+  if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Nog geen boeken</strong>Tik onderin op + om een boek toe te voegen dat je hebt gelezen.</div>`; return; }
+  const groep = { alles: ts, finished: ts.filter(t => !isGestopt(t)), [GESTOPT]: ts.filter(isGestopt) };
+  const f = groep[S.boekFilter] ? S.boekFilter : 'alles';
+  $('#headerextra').innerHTML = `<div class="keuzepil" role="group" aria-label="Filter">${BOEK_FILTERS.map(([id, n]) => `<button type="button"${id === f ? ' class="gekozen"' : ''} aria-pressed="${id === f}" data-act="boek-filter" data-id="${id}">${n} <span class="n${groep[id].length ? '' : ' leeg'}">${groep[id].length}</span></button>`).join('')}</div>`;
+  const lijst = groep[f];
+  if (!lijst.length) {
+    $('#main').innerHTML = f === GESTOPT ? `<div class="empty"><strong>Nergens mee gestopt</strong>Boeken waarmee je bent gestopt staan hier.</div>`
+      : `<div class="empty"><strong>Nog niets gelezen</strong>Boeken die je hebt gelezen staan hier.</div>`;
+    return;
+  }
+  const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
+  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
+  const eerste = f === 'alles' ? kern(lijst.length, 'boeken') : kern(lijst.length, boekStatusNaam(f).toLowerCase(), stKleur(f));
+  let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}</div>`;
+  const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [f === 'alles' && isGestopt(t) ? 'Gestopt' : '', t.schrijver].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
+  // Kopjes per type, alfabetisch; zonder type als laatste
+  const volgorde = alleTypes().filter(x => lijst.some(t => typeVan(t) === x)).concat(lijst.some(t => !typeVan(t)) ? [''] : []);
+  volgorde.forEach(x => { h += `<h3 class="cat">${esc(x || 'Zonder type')}</h3><div class="items">${lijst.filter(t => typeVan(t) === x).sort(opCijfer).map(rij).join('')}</div>`; });
+  $('#main').innerHTML = h;
+}
+/** Wil lezen (subpagina): posterraster, laatst toegevoegd eerst. */
+function tekenWilLezen() {
+  zetKop('Wil lezen', 'Boeken');
+  $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Boek toevoegen');
+  const lijst = boekTitels().filter(t => statusVan(t) === 'towatch').sort(opRecent);
+  if (!lijst.length) { $('#main').innerHTML = `<div class="empty"><strong>Niets op je lijstje</strong>Voeg een boek toe met Wil lezen en het staat hier.</div>`; return; }
+  $('#main').innerHTML = `<div class="posters">${lijst.map(t => `<button type="button" class="p" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span class="p-naam">${esc(t.naam)}</span>${t.schrijver ? `<span class="pmeta">${esc(t.schrijver)}</span>` : ''}</button>`).join('')}</div>`;
+}
+/** Zoeken in je eigen boeken (ook Wil lezen): op titel en schrijver, A–Z. */
+function tekenBoekTreffers() {
+  const q = zoekKern(S.boekZoek).trim();
+  const ts = boekTitels().filter(t => !q || zoekKern(t.naam + ' ' + (t.schrijver || '')).includes(q)).sort(opNaam);
+  if (!ts.length) {
+    $('#main').innerHTML = `<div class="empty"><strong>Niets gevonden</strong>Zoek online om het toe te voegen.<br><button type="button" class="btn" data-act="boek-online">Zoek online</button></div>`;
+    return;
+  }
+  const naamHtml = n => {
+    const i = q ? zoekKern(n).indexOf(q) : -1;
+    return i < 0 || zoekKern(n).length !== n.length ? esc(n) : esc(n.slice(0, i)) + `<b>${esc(n.slice(i, i + q.length))}</b>` + esc(n.slice(i + q.length));
+  };
+  const rij = t => {
+    const st = statusVan(t), meta = [st === 'finished' ? '' : boekStatusNaam(isGestopt(t) ? GESTOPT : st), t.schrijver].filter(Boolean).join(' · ');
+    return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span><span class="pname">${naamHtml(t.naam)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</span>${cijferChip(t)}</div>`);
+  };
+  $('#main').innerHTML = `${q ? '' : '<h3 class="cat">Op naam</h3>'}<div class="items">${ts.map(rij).join('')}</div>`;
+}
+/** Detailpagina: omslag, status, cijfer, type en wat je ervan vond. */
+function tekenBoek() {
+  const t = titel(S.titelOpen), st = isGestopt(t) ? GESTOPT : statusVan(t), wil = st === 'towatch';
+  zetKop(t.naam, S.boekLijst === 'wil' ? 'Wil lezen' : 'Boeken');
+  const meta = [t.schrijver, t.jaar].filter(Boolean).join(' · ');
+  let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="boek-plaatje" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
+    <div><span class="chip">${boekStatusNaam(st)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
+  h += `<div class="group">
+    ${wil ? '' : `<button type="button" class="item" data-act="rating-open" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">Jouw cijfer</span>${cijferChip(t)}<span class="chevr"></span></span></button>`}
+    <button type="button" class="item" data-act="boek-type" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">Type</span><span class="getal">${esc(typeVan(t) || '–')}</span><span class="chevr"></span></span></button>
+  </div>`;
+  h += `<h3 class="cat">Wat vond ik ervan</h3><div class="items">${t.notitie
+    ? `<button type="button" class="item" data-act="game-notitie" data-id="${t.id}"><span class="check zonder-voor tekst"><span class="rij-tekst">${tekstMetRegels(t.notitie)}</span></span></button>`
+    : actieRij('game-notitie', t.id, 'Notitie schrijven')}</div>`;
+  const naar = (status, icoon, tekst) => `<button type="button" class="nav-row" data-act="boek-status" data-id="${t.id}" data-status="${status}"><span class="ico" style="--c:${stKleur(status)}">${ico(icoon)}</span><span class="lbltxt">${tekst}</span><span></span></button>`;
+  h += `<div class="group">
+    ${navRij('titel-naam', 'potlood', 'Naam wijzigen', t.id)}
+    ${navRij('boek-plaatje', 'plaatje', 'Plaatje kiezen', t.id)}
+    ${st === 'finished' ? naar(GESTOPT, 'ontkoppel', 'Zet op Gestopt') : naar('finished', 'vinkje', wil ? 'Gelezen' : 'Toch gelezen')}
+    ${actieRij('titel-weg', t.id, 'Verwijder', true)}
+  </div>`;
+  $('#main').innerHTML = h;
+}
+/** Type kiezen: de types die je al gebruikt (tik = kiezen), of een ander. */
+function openBoekType(id) {
+  S.boekVoor = id;
+  const nu = typeVan(titel(id));
+  openSheet(`<h4>Type</h4><div class="items">${alleTypes().map(x => `<button type="button" class="item${x === nu ? ' on' : ''}" data-act="boek-type-zet" data-id="${esc(x)}" aria-pressed="${x === nu}"><span class="check"><span class="vinkknop">${PLUS_RONDJE()}</span><span class="pname">${esc(x)}</span></span></button>`).join('')}
+    ${actieRij('boek-type-nieuw', '', 'Ander type')}</div>`);
+}
+
+/* Zoeken: live via het loket (Google Books in Apps Script). In de preview direct bij Google Books; lukt dat niet, Open Library. */
+async function zoekBoeken(q) {
+  if (window.API_MODUS) return (await LOKET('zoekBoek', q)).map(x => Object.assign(x, { plaatje: https(x.plaatje), type: typeUitCategorie(x.categorie) }));
+  try {
+    const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('Google Books ' + r.status);
+    return ((await r.json()).items || []).map(v => { const i = v.volumeInfo || {}, img = i.imageLinks || {};
+      return { boekId: v.id, naam: i.title || '', schrijver: (i.authors || []).join(', '), jaar: String(i.publishedDate || '').slice(0, 4),
+        plaatje: https(img.thumbnail || img.smallThumbnail), type: typeUitCategorie((i.categories || [])[0]) }; });
+  } catch (e) {
+    const r = await fetch('https://openlibrary.org/search.json?limit=15&fields=key,title,author_name,first_publish_year,cover_i,subject&q=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('Open Library ' + r.status);
+    return ((await r.json()).docs || []).map(d => ({ boekId: 'ol:' + String(d.key || '').split('/').pop(), naam: d.title || '', schrijver: (d.author_name || []).join(', '),
+      jaar: d.first_publish_year ? String(d.first_publish_year) : '', plaatje: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '', type: typeUitOnderwerpen(d.subject) }));
+  }
+}
+const boekZelfRij = (rijen = '') => `<div class="items">${rijen}${actieRij('boek-zelf', '', 'Zelf toevoegen')}</div>`;
+function openBoekZoeken() {
+  S.boekQ = '';
+  openSheet(`<h4>Boek toevoegen</h4>
+    <input class="field" type="search" id="bk-zoek" placeholder="Zoek op titel of schrijver" autocomplete="off" enterkeyhint="search" aria-label="Zoek op titel of schrijver">
+    <div id="ac" class="scroll-lijst">${boekZelfRij()}</div>`, true);
+}
+let boekTimer;
+function zoekBoekInvoer(q) {
+  clearTimeout(boekTimer);
+  S.boekQ = q.trim();
+  if (!S.boekQ) { $('#ac').innerHTML = boekZelfRij(); return; }
+  boekTimer = setTimeout(async () => {
+    const vraag = S.boekQ;
+    $('#ac').innerHTML = `<p class="note">Zoeken…</p>`;
+    try {
+      const r = await zoekBoeken(vraag);
+      if (vraag !== S.boekQ || !$('#ac')) return;
+      S.boekResultaten = r;
+      $('#ac').innerHTML = (r.length ? '' : `<p class="note">Niets gevonden voor “${esc(vraag)}”.</p>`) + boekZelfRij(r.map(x => {
+        const al = boekMetBron(x.boekId), st = al && (isGestopt(al) ? GESTOPT : statusVan(al));
+        return `<button type="button" class="item" data-act="boek-kies" data-id="${esc(x.boekId)}"><span class="check met-poster">${posterHtml(x)}${rijTekst(x.naam, [x.schrijver, x.jaar].filter(Boolean).join(' · '))}
+          ${al ? `<span class="chip" style="--c:${stKleur(st)}">${esc(boekStatusNaam(st))}</span>` : ''}</span></button>`;
+      }).join(''));
+    } catch (e) {
+      if (vraag === S.boekQ && $('#ac')) $('#ac').innerHTML = `<p class="note">Zoeken lukt even niet (${esc(e.message)}).</p>` + boekZelfRij();
+    }
+  }, 400);
+}
+/** Toevoegen: status, cijfer (niet bij Wil lezen), type en wat je ervan vond. x leeg = zelf toevoegen. */
+function openBoekAfronden(x) {
+  const zelf = !x;
+  S.nieuwBoek = Object.assign({ naam: '', schrijver: '', plaatje: '', boekId: '', jaar: '', type: '', status: S.boekLijst === 'wil' ? 'towatch' : 'finished', rating: '' }, x || {});
+  const b = S.nieuwBoek;
+  $('#venster .sheet').classList.remove('vast');
+  $('#venster-inhoud').innerHTML = `<h4>${zelf ? 'Zelf toevoegen' : esc(b.naam)}</h4>
+    ${zelf ? `<label class="lbl"><span>Titel</span><input class="field" id="ba-naam" value="${esc(S.boekQ || '')}" autocomplete="off"></label>
+      <label class="lbl"><span>Schrijver</span><input class="field" id="ba-schrijver" autocomplete="off"></label>
+      <label class="lbl"><span>Plaatje (link, mag leeg)</span><input class="field" id="ba-plaatje" type="url" autocomplete="off" placeholder="https://"></label>` : ''}
+    <div class="lbl"><span>Status</span>${kiesPil('ba-status', BOEK_STATUSSEN, b.status, 'Status')}</div>
+    <div class="lbl" id="ba-cijfer"${b.status === 'towatch' ? ' hidden' : ''}><span id="cijfer-tekst">${cijferKop(b.rating)}</span>${cijferPil(b.rating, 'ba')}</div>
+    <label class="lbl"><span>Type</span><input class="field" id="ba-type" value="${esc(b.type)}" list="ba-types" autocomplete="off" placeholder="Bijvoorbeeld Zelfhulp"></label>
+    <datalist id="ba-types">${alleTypes().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    <label class="lbl" id="ba-vond"${b.status === 'towatch' ? ' hidden' : ''}><span>Wat vond ik ervan (mag leeg)</span><textarea class="field" id="ba-notitie" rows="3"></textarea></label>
+    <div class="acts"><button type="button" class="btn wide" data-act="boek-bewaar">Toevoegen</button></div>`;
+  $('#venster .sheet').scrollTop = 0;
+  cijferInBeeld();
+  if (zelf) $('#ba-naam').focus();
+}
+function bewaarBoek() {
+  const b = S.nieuwBoek;
+  if ($('#ba-naam')) { b.naam = $('#ba-naam').value.trim(); b.schrijver = $('#ba-schrijver').value.trim(); b.plaatje = $('#ba-plaatje').value.trim(); }
+  if (!b.naam) return melding('Vul een titel in.');
+  const type = $('#ba-type').value.trim();
+  const t = { id: 't' + nieuwId(), soort: 'boek', naam: b.naam, schrijver: b.schrijver, plaatje: b.plaatje, status: b.status, rating: b.status === 'towatch' ? '' : b.rating,
+    type: type ? hoofdletter(type) : '', notitie: $('#ba-notitie').value.trim(), boekId: b.boekId, jaar: b.jaar, toegevoegd: Date.now(), gewijzigd: Date.now() };
+  sluitSheet();
+  S.titelOpen = t.id; S.swipeOpen = null;
+  bewaar('titels', [t]);
+  $('#scroller').scrollTop = 0;
+  melding(`${t.naam} toegevoegd.`);
+}
+/** Plaatje kiezen: de omslagen die de zoekbron bij titel en schrijver vindt, of een eigen link. */
+async function openBoekPlaatjes(id) {
+  const t = titel(id);
+  S.plaatjeVoor = id;
+  openSheet(`<h4>Plaatje kiezen</h4>
+    <div class="posters" id="plaatjes">${'<span class="skelet"></span>'.repeat(3)}</div>
+    <div class="group">${navRij('plaatje-link', 'plaatje', 'Eigen link plakken', id)}</div>`);
+  try {
+    const r = (await zoekBoeken([t.naam, t.schrijver].filter(Boolean).join(' '))).filter(x => x.plaatje);
+    if (S.plaatjeVoor !== id || !$('#plaatjes')) return;
+    if (!r.length) { $('#plaatjes').outerHTML = '<p class="note">Geen omslagen gevonden.</p>'; return; }
+    $('#plaatjes').innerHTML = r.slice(0, 9).map(x => `<button type="button" class="p${x.plaatje === t.plaatje ? ' gekozen' : ''}" data-act="plaatje-zet" data-url="${esc(x.plaatje)}" aria-pressed="${x.plaatje === t.plaatje}" aria-label="Omslag van ${esc(x.naam)}">
+      <img class="poster" src="${esc(x.plaatje)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="p-naam">${esc(x.naam)}</span><span class="gekozen-vink">${ico('vinkje')}</span></button>`).join('');
+  } catch (e) {
+    if ($('#plaatjes')) $('#plaatjes').outerHTML = '<p class="note">Zoeken lukt even niet. Probeer het zo opnieuw.</p>';
+  }
+}
+
 /* ---------- Instellingen ---------- */
 function tekenInst() {
   zetKop('Instellingen');
@@ -1349,7 +1586,7 @@ function openTitel(id) {
 /* ================= Acties ================= */
 const ACTIES = {
   tab: b => { sluitVeeg(); wissel(b.dataset.tab); },
-  terug: () => { if (S.titelOpen) S.titelOpen = null; else S.lijst = (LIJSTEN[S.lijst] || {}).ouder || null; teken(); $('#scroller').scrollTop = 0; },
+  terug: () => { if (S.titelOpen) S.titelOpen = null; else if (S.tab === 'boeken') S.boekLijst = null; else S.lijst = (LIJSTEN[S.lijst] || {}).ouder || null; teken(); $('#scroller').scrollTop = 0; },
   'lijst-open': (b, id) => { S.lijst = id; teken(); $('#scroller').scrollTop = 0; },
   'plus-een': (b, id) => {
     const d = D().delen.find(x => x.id === id), t = titel(d.titelId), oud = getal(d.gezien), n = Math.min(beschikbaar(d), oud + 1);
@@ -1362,7 +1599,7 @@ const ACTIES = {
     if (statusVan(titel(d.titelId)) === status) melding(`Afl. ${n} gezien.`, 'Ongedaan maken', () => bewaarDelen(d.titelId, [{ id, gezien: oud }]));
   },
   sluit: sluitSheet,
-  'toevoeg-open': () => S.tab === 'games' ? openGameZoeken() : openZoeken(),
+  'toevoeg-open': () => S.tab === 'games' ? openGameZoeken() : S.tab === 'boeken' ? openBoekZoeken() : openZoeken(),
   'titel-open': (b, id) => { S.titelOpen = id; S.swipeOpen = null; teken(); $('#scroller').scrollTop = 0; },
   'vondst-toevoeg': (b, id) => voegVondstToe(Number(id)),
   'vondst-negeer': (b, id) => negeerVondst(Number(id)),
@@ -1373,7 +1610,7 @@ const ACTIES = {
   'plaatje-link': async (b, id) => { const t = titel(id); const n = await vraagTekst('Link naar plaatje', t.plaatje, 'https://'); if (n === null) return; sluitSheet(); bewaar('titels', [{ id, plaatje: n }]); },
   'titel-weg': async (b, id) => {
     sluitVeeg(); const t = titel(id);
-    if (!(await bevestig(t.soort === 'game' ? `${t.naam} verwijderen?` : `${t.naam} verwijderen? Ook alles wat je hebt afgevinkt is dan weg.`))) return;
+    if (!(await bevestig(t.soort !== 'anime' ? `${t.naam} verwijderen?` : `${t.naam} verwijderen? Ook alles wat je hebt afgevinkt is dan weg.`))) return;
     const ids = delenVan(id).map(d => d.id);
     S.titelOpen = null;
     bel('verwijder', 'delen', ids); D().delen = D().delen.filter(d => !ids.includes(d.id));
@@ -1508,6 +1745,41 @@ const ACTIES = {
   'game-notitie': (b, id) => { S.gameVoor = id; openSheet(`<h4>Wat vond ik ervan</h4><textarea class="field" id="gn-tekst" rows="6">${esc(titel(id).notitie)}</textarea>
     <div class="acts"><button type="button" class="btn wide" data-act="game-notitie-bewaar">Opslaan</button></div>`); $('#gn-tekst').focus(); },
   'game-notitie-bewaar': () => { const id = S.gameVoor, tekst = $('#gn-tekst').value.trim(); sluitSheet(); bewaar('titels', [{ id, notitie: tekst, gewijzigd: Date.now() }]); },
+  // Boeken
+  'boek-filter': (b, id) => { S.boekFilter = id; teken(); },
+  'boek-wil': () => { S.boekLijst = 'wil'; S.boekZoek = null; teken(); $('#scroller').scrollTop = 0; },
+  'boek-zoek': () => {
+    S.boekZoek = S.boekZoek == null ? '' : null;
+    teken();
+    if (S.boekZoek != null) $('#bs-zoek').focus();
+  },
+  'boek-online': () => { const q = S.boekZoek || ''; openBoekZoeken(); $('#bk-zoek').value = q; zoekBoekInvoer(q); },
+  'boek-kies': (b, id) => {
+    const al = boekMetBron(id);
+    if (al) { sluitSheet(); S.titelOpen = al.id; teken(); return melding('Staat al in je lijst.'); }
+    openBoekAfronden((S.boekResultaten || []).find(x => x.boekId === id));
+  },
+  'boek-zelf': () => openBoekAfronden(null),
+  'ba-status': (b, id) => { S.nieuwBoek.status = id; zetGekozen(b); $('#ba-cijfer').hidden = $('#ba-vond').hidden = id === 'towatch'; if (id !== 'towatch') cijferInBeeld(); },
+  'ba-cijfer': (b, n) => {
+    S.nieuwBoek.rating = Number(n) / 10;
+    zetGekozen(b);
+    $('#cijfer-tekst').textContent = cijferKop(S.nieuwBoek.rating);
+  },
+  'boek-bewaar': bewaarBoek,
+  'boek-type': (b, id) => openBoekType(id),
+  'boek-type-zet': (b, type) => { const id = S.boekVoor; sluitSheet(); bewaar('titels', [{ id, type, gewijzigd: Date.now() }]); },
+  'boek-type-nieuw': async () => {
+    const id = S.boekVoor, n = await vraagTekst('Ander type', titel(id).type, 'Bijvoorbeeld Zelfhulp');
+    if (n == null) return;
+    sluitSheet(); bewaar('titels', [{ id, type: hoofdletter(n.trim()), gewijzigd: Date.now() }]);
+  },
+  'boek-plaatje': (b, id) => openBoekPlaatjes(id),
+  'boek-status': (b, id) => {
+    const t = titel(id), oud = t.status, nieuw = b.dataset.status;
+    bewaar('titels', [{ id, status: nieuw, gewijzigd: Date.now() }]);
+    melding(`${t.naam} op ${boekStatusNaam(nieuw)} gezet.`, 'Ongedaan maken', () => bewaar('titels', [{ id, status: oud }]));
+  },
   'game-afloop': (b, id) => {
     const t = titel(id), was = isGestopt(t);
     bewaar('titels', [{ id, status: was ? 'finished' : GESTOPT, gewijzigd: Date.now() }]);
@@ -1520,7 +1792,7 @@ document.addEventListener('click', e => {
   const f = ACTIES[b.dataset.act];
   if (f) { e.preventDefault(); f(b, b.dataset.id); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'al-zoek') zoekInvoer(e.target.value); if (e.target.id === 'gm-zoek') zoekGameInvoer(e.target.value); if (e.target.id === 'gs-zoek') { S.gameZoek = e.target.value; tekenGameTreffers(); } });
+document.addEventListener('input', e => { if (e.target.id === 'al-zoek') zoekInvoer(e.target.value); if (e.target.id === 'gm-zoek') zoekGameInvoer(e.target.value); if (e.target.id === 'gs-zoek') { S.gameZoek = e.target.value; tekenGameTreffers(); } if (e.target.id === 'bk-zoek') zoekBoekInvoer(e.target.value); if (e.target.id === 'bs-zoek') { S.boekZoek = e.target.value; tekenBoekTreffers(); } });
 document.addEventListener('change', e => {
   const id = e.target.dataset && e.target.dataset.aflInvoer;
   if (!id) return;
@@ -1529,10 +1801,11 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('change', e => { if (e.target.id === 'gf-groep') bewaar('instellingen', [{ id: 'games-groeperen', waarde: e.target.checked ? 'aan' : 'uit' }]); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.target.id === 'al-zoek' || e.target.id === 'gm-zoek' || e.target.id === 'gs-zoek')) { e.preventDefault(); e.target.blur(); }
+  if (e.key === 'Enter' && ['al-zoek', 'gm-zoek', 'gs-zoek', 'bk-zoek', 'bs-zoek'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.aflInvoer) e.target.blur();
   if (e.key === 'Escape' && !$('#venster').hidden) sluitSheet();
   else if (e.key === 'Escape' && e.target.id === 'gs-zoek') { S.gameZoek = null; teken(); }
+  else if (e.key === 'Escape' && e.target.id === 'bs-zoek') { S.boekZoek = null; teken(); }
 });
 
 /* ---------- Vegen naar links (Kage Syztem A5) ---------- */
