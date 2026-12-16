@@ -1,11 +1,11 @@
 /* =====================================================================
-   Kage Syztem · syztem.css · versie 1.3 (29 november 2026)
+   Kage Syztem · syztem.css · versie 1.6 (16 december 2026)
    ---------------------------------------------------------------------
    De blokkendoos voor al mijn apps: alle goedgekeurde onderdelen. Vormgeving afkomstig van Kravschappen.
    Regels, catalogus en werkwijze: ../SYZTEM.md. Alles bekijken: ../catalogus.html.
 
    Laden:  <html data-thema="naam" class="app-schil">
-           <link rel="stylesheet" href="…/1.3/syztem.css">
+           <link rel="stylesheet" href="…/1.6/syztem.css">
            <link rel="stylesheet" href="thema.css">
 
    Een app wijzigt dit bestand nooit en heeft geen eigen onderdelen. Iets nieuws nodig? Dan via de
@@ -521,3 +521,46 @@ body.preview header.top{padding-top:calc(var(--ruimte-6) + var(--ruimte-1) + env
 .klaprij + .klaprij,.klaprij + .swipe,.swipe + .klaprij{border-top:var(--lijn) solid var(--scheiding)}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* =====================================================================
+   13. Toegevoegd in 1.4 (16 december 2026): posterstapel
+   ===================================================================== */
+:root{
+  --stapel-schuif:14px;     /* hoeveel van de poster erachter zichtbaar is */
+  --stapel:calc(var(--poster-mini) + 2 * var(--stapel-schuif));  /* breedte van een stapel van drie */
+}
+
+/* K-variant · Posterstapel: hooguit drie posters schuin achter elkaar, de eerste vooraan.
+   Vooraan een menurij (.nav-row.met-stapel) die een groep opent, zoals een platform met zijn beste games.
+   Niet voor één ding (gebruik .check.met-poster). */
+.poster-stapel{display:flex;align-items:center;isolation:isolate}
+.poster-stapel .poster{box-shadow:0 0 0 var(--lijn-dik) var(--surface)}
+.poster-stapel .poster + .poster{margin-left:calc(var(--stapel-schuif) - var(--poster-mini))}
+.poster-stapel .poster:nth-child(1){z-index:3}
+.poster-stapel .poster:nth-child(2){z-index:2;transform:scale(.9)}
+.poster-stapel .poster:nth-child(3){z-index:1;transform:scale(.8)}
+.nav-row.met-stapel{grid-template-columns:var(--stapel) 1fr auto var(--ruimte-3);padding-top:var(--ruimte-2);padding-bottom:var(--ruimte-2)}
+.nav-row.met-stapel + .nav-row::before,.nav-row + .nav-row.met-stapel::before{left:calc(var(--ruimte-3) + var(--stapel) + var(--ruimte-3))}
+
+/* =====================================================================
+   14. Toegevoegd in 1.5 (16 december 2026): kerngetal in kleur, balk in delen
+   ===================================================================== */
+
+/* P-variant · Kerngetal in kleur: het getal zelf in de kleur van --c, zonder bolletje.
+   Voor een getal dat bij een kleur hoort (een status); de andere tegels blijven neutraal. Nooit de tegel zelf kleuren. */
+.getallen > .kleur b{color:var(--c,var(--primary))}
+
+/* L-variant · Balk in delen: elk deel een eigen kleur (--c per i), naast elkaar; het spoor is wat overblijft.
+   Voor een verdeling van één geheel (uitgespeeld + gestopt van alles). Niet voor voortgang (gebruik .balk). */
+.balk.delen{display:flex;gap:var(--lijn-dik)}
+.balk.delen i{position:static;flex:none;border-radius:0;background:var(--c,currentColor)}
+
+/* =====================================================================
+   15. Toegevoegd in 1.6 (16 december 2026): kerngetal vol in kleur
+   ===================================================================== */
+
+/* P-variant · Kerngetal vol: de hele tegel in --c, tekst in --op-kleur (zoals .chip.vol = nadruk).
+   Bewuste afwijking van principe 2 (besluit Kas, zie logboek): alleen voor kerngetallen die bij een status horen. */
+.getallen > .kleur.vol{background:var(--c,var(--primary));color:var(--op-kleur)}
+.getallen > .kleur.vol b{color:var(--op-kleur)}
+.getallen > .kleur.vol i,.getallen > .kleur.vol b small{color:color-mix(in srgb,var(--op-kleur) 75%,transparent)}

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="syztem.css">  <!-- Kage Syztem 1.3: niet aanpassen in deze app -->
+<link rel="stylesheet" href="syztem.css">  <!-- Kage Syztem 1.6: niet aanpassen in deze app -->
 <link rel="stylesheet" href="thema.css">  <!-- Kollectie: kleur = status -->
 </head>
 <body>
@@ -393,6 +393,7 @@ function wissel(tab) {
   S.titelOpen = null;
   S.lijst = null;
   S.gameZoek = null;
+  S.gameLijst = null;
   S.boekZoek = null;
   S.boekLijst = null;
   menuDicht();
@@ -554,7 +555,7 @@ function tekenCollectie() {
   }
   const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
   const afl = lijst.reduce((s, t) => s + aflGezien(t), 0), uren = Math.round(lijst.reduce((s, t) => s + minutenGezien(t), 0) / 60);
-  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
+  const kern = (b, i, c) => `<div${c ? ` class="kleur vol" style="--c:${c}"` : ''}><b>${b}</b><i>${i}</i></div>`;  // Syztem 1.6: statustegel vol in kleur
   const eerste = f === 'gestopt' ? kern(gestopt.length, 'gestopt', stKleur(GESTOPT)) : f === 'loopt' ? kern(loopt.length, 'loopt', stKleur('watching')) : kern(gezien.length, 'gezien', stKleur('finished'));
   let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}${kern(afl.toLocaleString('nl-NL'), 'afleveringen')}${kern(uren.toLocaleString('nl-NL') + '<small> u</small>', 'gekeken')}</div>`;
   h += `<h3 class="cat">Op cijfer</h3><div class="items">${lijst.map(t => `<button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}<span class="pname">${esc(t.naam)}</span>${cijferChip(t)}</span></button>`).join('')}</div>`;
@@ -672,7 +673,6 @@ async function ververs(t) {
    Per platform (kopje), op cijfer. Zoeken via Wikipedia: geen account of sleutel nodig. */
 const AFLOPEN = [['finished', 'Uitgespeeld'], [GESTOPT, 'Gestopt']];
 const afloopNaam = id => (AFLOPEN.find(a => a[0] === id) || AFLOPEN[0])[1];
-const GAME_FILTERS = [['alles', 'Alles']].concat(AFLOPEN);
 const gameTitels = () => D().titels.filter(t => t.soort === 'game');
 /* Filter rechtsboven (Syztem K4): welke platforms (leeg = alle) en of de lijst per platform gegroepeerd is. Bewaard in Instellingen. */
 const gameInst = id => ((D().instellingen || []).find(x => x.id === id) || {}).waarde || '';
@@ -700,6 +700,7 @@ const kiesPil = (act, opties, waarde, label) => `<div class="keuzepil in-venster
 const zetGekozen = b => [...b.parentNode.children].forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); });
 function tekenGames() {
   if (S.titelOpen) return tekenGame();
+  if (S.gameLijst != null) return tekenGameLijst();
   zetKop('Games');
   $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Game toevoegen');
   const alle = gameTitels();
@@ -716,28 +717,41 @@ function tekenGames() {
   }
   const ts = alle.filter(t => !pf.length || platformsVan(t).some(p => pf.includes(p)));
   if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Geen games op ${pf.length === 1 ? esc(pf[0]) : 'deze platforms'}</strong>Kies rechtsboven andere platforms.<br><button type="button" class="btn" data-act="game-filter-wis">Alle platforms</button></div>`; return; }
-  const groep = { alles: ts, finished: ts.filter(t => !isGestopt(t)), [GESTOPT]: ts.filter(isGestopt) };
-  const f = groep[S.gameFilter] ? S.gameFilter : 'alles';
-  $('#headerextra').innerHTML = `<div class="keuzepil" role="group" aria-label="Filter">${GAME_FILTERS.map(([id, n]) => `<button type="button"${id === f ? ' class="gekozen"' : ''} aria-pressed="${id === f}" data-act="game-filter" data-id="${id}">${n} <span class="n${groep[id].length ? '' : ' leeg'}">${groep[id].length}</span></button>`).join('')}</div>`;
-  const lijst = groep[f];
-  if (!lijst.length) {
-    $('#main').innerHTML = f === GESTOPT ? `<div class="empty"><strong>Nergens mee gestopt</strong>Games waarmee je bent gestopt staan hier.</div>`
-      : `<div class="empty"><strong>Nog niets uitgespeeld</strong>Games die je hebt uitgespeeld staan hier.</div>`;
-    return;
+  // Geen keuzepil (besluit Kas, 16 december 2026): het overzicht toont alles; Gestopt staat als bijregel in de lijsten
+  const lijst = ts;
+  const kern = (b, i, c) => `<div${c ? ` class="kleur vol" style="--c:${c}"` : ''}><b>${b}</b><i>${i}</i></div>`;  // Syztem 1.6: statustegel vol in kleur
+  const gestopt = lijst.filter(isGestopt).length;
+  let h = `<div class="getallen">${kern(lijst.length - gestopt, 'uitgespeeld', stKleur('finished'))}${kern(gestopt, 'gestopt', stKleur(GESTOPT))}</div>`;
+  // Overzicht (Syztem 1.4, hoofdstuk 4): Alles en de platforms als menurij met posterstapel (top 3 op cijfer) en aantal.
+  // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer. Groeperen uit = alleen Alles.
+  // Per rij een balk in delen (Syztem 1.5): uitgespeeld en gestopt in hun statuskleur, met de aantallen eronder
+  const groepRij = (id, naam, ts) => {
+    const st = ts.filter(isGestopt).length, uit = ts.length - st, pr = n => Math.round(n / ts.length * 1000) / 10;
+    const delen = [[uit, 'finished'], [st, GESTOPT]].filter(x => x[0]).map(([n, k]) => `<i style="--c:${stKleur(k)};width:${pr(n)}%"></i>`).join('');
+    const meta = [uit ? `${uit} uitgespeeld` : '', st ? `${st} gestopt` : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="nav-row met-stapel" data-act="game-lijst" data-id="${esc(id)}"><span class="poster-stapel">${ts.slice().sort(opCijfer).slice(0, 3).map(t => posterHtml(t)).join('')}</span><span><span class="pname">${esc(naam)}</span><span class="balk delen">${delen}</span><span class="pmeta">${meta}</span></span><span></span><span class="chev2"></span></button>`;
+  };
+  h += `<div class="group">${groepRij(GAME_ALLES, 'Alles', lijst)}</div>`;
+  if (groeperen) {
+    const rijen = allePlatforms().map(p => [p, p, gamesInLijst(lijst, p)]).filter(x => x[2].length)
+      .sort((a, b) => (b[2].length - a[2].length) || opPlatform(a[0], b[0]));
+    const zonder = gamesInLijst(lijst, GAME_ZONDER);
+    if (zonder.length) rijen.push([GAME_ZONDER, 'Zonder platform', zonder]);
+    h += `<h3 class="cat">Platforms</h3><div class="group">${rijen.map(x => groepRij(...x)).join('')}</div>`;
   }
-  const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
-  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
-  const eerste = f === 'alles' ? kern(lijst.length, 'games') : kern(lijst.length, afloopNaam(f).toLowerCase(), stKleur(f));
-  let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}</div>`;
-  const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [f === 'alles' && isGestopt(t) ? 'Gestopt' : '', groeperen ? '' : platformsVan(t).join(' · ')].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
-  if (!groeperen) { $('#main').innerHTML = h + `<h3 class="cat">Op cijfer</h3><div class="items">${lijst.slice().sort(opCijfer).map(rij).join('')}</div>`; return; }
-  // Kopjes per platform in vaste volgorde; een platform van buiten de lijst daarachter, zonder platform als laatste
-  // Een game met twee platforms staat onder beide kopjes; de getallen hierboven tellen hem één keer
-  const volgorde = allePlatforms().filter(p => lijst.some(t => platformsVan(t).includes(p))).concat(lijst.some(t => !platformsVan(t).length) ? [''] : []);
-  volgorde.forEach(p => {
-    h += `<h3 class="cat">${esc(p || 'Zonder platform')}</h3><div class="items">${lijst.filter(t => p ? platformsVan(t).includes(p) : !platformsVan(t).length).sort(opCijfer).map(rij).join('')}</div>`;
-  });
   $('#main').innerHTML = h;
+}
+/* Sublijst: Alles of één platform, op cijfer, met dezelfde rijen als altijd. Volgt het filter van het overzicht. */
+const GAME_ALLES = '*', GAME_ZONDER = '-';
+const gamesInLijst = (lijst, id) => id === GAME_ALLES ? lijst : lijst.filter(t => id === GAME_ZONDER ? !platformsVan(t).length : platformsVan(t).includes(id));
+const gameLijstNaam = id => id === GAME_ALLES ? 'Alles' : id === GAME_ZONDER ? 'Zonder platform' : id;
+function tekenGameLijst() {
+  const pf = gamePlatforms();
+  const lijst = gamesInLijst(gameTitels().filter(t => !pf.length || platformsVan(t).some(p => pf.includes(p))), S.gameLijst);
+  if (!lijst.length) { S.gameLijst = null; return tekenGames(); }
+  zetKop(gameLijstNaam(S.gameLijst), 'Games');
+  const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [isGestopt(t) ? 'Gestopt' : '', S.gameLijst === GAME_ALLES ? platformsVan(t).join(' · ') : ''].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
+  $('#main').innerHTML = `<div class="items">${lijst.slice().sort(opCijfer).map(rij).join('')}</div>`;
 }
 /** Treffers bij zoeken in Games: op naam, hoofdletters en accenten maken niet uit. Treffer vet in de naam (Syztem F). */
 const zoekKern = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -772,7 +786,7 @@ function tekenGameFilters() {
 /** Detailpagina van een game: poster, afloop, cijfer, platform en wat je ervan vond. */
 function tekenGame() {
   const t = titel(S.titelOpen), st = statusVan(t);
-  zetKop(t.naam, 'Games');
+  zetKop(t.naam, S.gameLijst != null ? gameLijstNaam(S.gameLijst) : 'Games');
   const meta = [platformsVan(t).join(' · '), t.jaar].filter(Boolean).join(' · ');
   let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="game-plaatje" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
     <div><span class="chip">${afloopNaam(st)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
@@ -959,7 +973,7 @@ function tekenBoeken() {
     return;
   }
   const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
-  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
+  const kern = (b, i, c) => `<div${c ? ` class="kleur vol" style="--c:${c}"` : ''}><b>${b}</b><i>${i}</i></div>`;  // Syztem 1.6: statustegel vol in kleur
   const eerste = f === 'alles' ? kern(lijst.length, 'boeken') : kern(lijst.length, boekStatusNaam(f).toLowerCase(), stKleur(f));
   let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}</div>`;
   const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [f === 'alles' && isGestopt(t) ? 'Gestopt' : '', t.schrijver].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
@@ -1029,7 +1043,7 @@ function openBoekType(id) {
 async function zoekBoeken(q) {
   if (window.API_MODUS) return (await LOKET('zoekBoek', q)).map(x => Object.assign(x, { plaatje: https(x.plaatje), type: typeUitCategorie(x.categorie) }));
   try {
-    const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&q=' + encodeURIComponent(q));
+    const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&country=NL&q=' + encodeURIComponent(q));
     if (!r.ok) throw new Error('Google Books ' + r.status);
     return ((await r.json()).items || []).map(v => { const i = v.volumeInfo || {}, img = i.imageLinks || {};
       return { boekId: v.id, naam: i.title || '', schrijver: (i.authors || []).join(', '), jaar: String(i.publishedDate || '').slice(0, 4),
@@ -1586,7 +1600,7 @@ function openTitel(id) {
 /* ================= Acties ================= */
 const ACTIES = {
   tab: b => { sluitVeeg(); wissel(b.dataset.tab); },
-  terug: () => { if (S.titelOpen) S.titelOpen = null; else if (S.tab === 'boeken') S.boekLijst = null; else S.lijst = (LIJSTEN[S.lijst] || {}).ouder || null; teken(); $('#scroller').scrollTop = 0; },
+  terug: () => { if (S.titelOpen) S.titelOpen = null; else if (S.tab === 'boeken') S.boekLijst = null; else if (S.tab === 'games') S.gameLijst = null; else S.lijst = (LIJSTEN[S.lijst] || {}).ouder || null; teken(); $('#scroller').scrollTop = 0; },
   'lijst-open': (b, id) => { S.lijst = id; teken(); $('#scroller').scrollTop = 0; },
   'plus-een': (b, id) => {
     const d = D().delen.find(x => x.id === id), t = titel(d.titelId), oud = getal(d.gezien), n = Math.min(beschikbaar(d), oud + 1);
@@ -1678,7 +1692,7 @@ const ACTIES = {
   'zf-soort': (b, id) => { S.zelfSoort = id; $$('#zf-soort button').forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); }); },
   taal: (b, id) => bewaar('instellingen', [{ id: 'taal', waarde: id }]),
   // Games
-  'game-filter': (b, id) => { S.gameFilter = id; teken(); },
+  'game-lijst': (b, id) => { S.gameLijst = id; teken(); $('#scroller').scrollTop = 0; },
   'game-zoek': () => {
     S.gameZoek = S.gameZoek == null ? '' : null;
     teken();
