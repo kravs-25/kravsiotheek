@@ -555,7 +555,7 @@ function tekenCollectie() {
   }
   const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
   const afl = lijst.reduce((s, t) => s + aflGezien(t), 0), uren = Math.round(lijst.reduce((s, t) => s + minutenGezien(t), 0) / 60);
-  const kern = (b, i, c) => `<div${c ? ` class="kleur vol" style="--c:${c}"` : ''}><b>${b}</b><i>${i}</i></div>`;  // Syztem 1.6: statustegel vol in kleur
+  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
   const eerste = f === 'gestopt' ? kern(gestopt.length, 'gestopt', stKleur(GESTOPT)) : f === 'loopt' ? kern(loopt.length, 'loopt', stKleur('watching')) : kern(gezien.length, 'gezien', stKleur('finished'));
   let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}${kern(afl.toLocaleString('nl-NL'), 'afleveringen')}${kern(uren.toLocaleString('nl-NL') + '<small> u</small>', 'gekeken')}</div>`;
   h += `<h3 class="cat">Op cijfer</h3><div class="items">${lijst.map(t => `<button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}<span class="pname">${esc(t.naam)}</span>${cijferChip(t)}</span></button>`).join('')}</div>`;
@@ -719,7 +719,7 @@ function tekenGames() {
   if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Geen games op ${pf.length === 1 ? esc(pf[0]) : 'deze platforms'}</strong>Kies rechtsboven andere platforms.<br><button type="button" class="btn" data-act="game-filter-wis">Alle platforms</button></div>`; return; }
   // Geen keuzepil (besluit Kas, 16 december 2026): het overzicht toont alles; Gestopt staat als bijregel in de lijsten
   const lijst = ts;
-  const kern = (b, i, c) => `<div${c ? ` class="kleur vol" style="--c:${c}"` : ''}><b>${b}</b><i>${i}</i></div>`;  // Syztem 1.6: statustegel vol in kleur
+  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
   const gestopt = lijst.filter(isGestopt).length;
   let h = `<div class="getallen">${kern(lijst.length - gestopt, 'uitgespeeld', stKleur('finished'))}${kern(gestopt, 'gestopt', stKleur(GESTOPT))}</div>`;
   // Overzicht (Syztem 1.4, hoofdstuk 4): Alles en de platforms als menurij met posterstapel (top 3 op cijfer) en aantal.
@@ -973,7 +973,7 @@ function tekenBoeken() {
     return;
   }
   const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
-  const kern = (b, i, c) => `<div${c ? ` class="kleur vol" style="--c:${c}"` : ''}><b>${b}</b><i>${i}</i></div>`;  // Syztem 1.6: statustegel vol in kleur
+  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
   const eerste = f === 'alles' ? kern(lijst.length, 'boeken') : kern(lijst.length, boekStatusNaam(f).toLowerCase(), stKleur(f));
   let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}</div>`;
   const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [f === 'alles' && isGestopt(t) ? 'Gestopt' : '', t.schrijver].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
