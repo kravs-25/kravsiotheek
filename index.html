@@ -721,7 +721,7 @@ function tekenGames() {
   const lijst = ts;
   const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
   const gestopt = lijst.filter(isGestopt).length;
-  let h = `<div class="getallen">${kern(lijst.length - gestopt, 'uitgespeeld', stKleur('finished'))}${kern(gestopt, 'gestopt', stKleur(GESTOPT))}</div>`;
+  let h = `<div class="getallen">${kern(lijst.length, 'games')}${kern(gestopt, 'gestopt', stKleur(GESTOPT))}</div>`;
   // Overzicht (Syztem 1.4, hoofdstuk 4): Alles en de platforms als menurij met posterstapel (top 3 op cijfer) en aantal.
   // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer. Groeperen uit = alleen Alles.
   // Per rij een balk in delen (Syztem 1.5): uitgespeeld en gestopt in hun statuskleur, met de aantallen eronder
