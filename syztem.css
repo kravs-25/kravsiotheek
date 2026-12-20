@@ -1,11 +1,11 @@
 /* =====================================================================
-   Kage Syztem · syztem.css · versie 1.6 (16 december 2026)
+   Kage Syztem · syztem.css · versie 1.7 (20 december 2026)
    ---------------------------------------------------------------------
    De blokkendoos voor al mijn apps: alle goedgekeurde onderdelen. Vormgeving afkomstig van Kravschappen.
    Regels, catalogus en werkwijze: ../SYZTEM.md. Alles bekijken: ../catalogus.html.
 
    Laden:  <html data-thema="naam" class="app-schil">
-           <link rel="stylesheet" href="…/1.6/syztem.css">
+           <link rel="stylesheet" href="…/1.7/syztem.css">
            <link rel="stylesheet" href="thema.css">
 
    Een app wijzigt dit bestand nooit en heeft geen eigen onderdelen. Iets nieuws nodig? Dan via de
@@ -371,7 +371,7 @@ textarea.field.titel{min-height:var(--tik)}
 .titel-met-lead{display:flex;align-items:center;gap:var(--ruimte-4)}
 .titel-met-lead > :not(.lead){min-width:0;flex:1}
 .lead.groot{flex:none;width:var(--tik);height:var(--tik);padding:0;border:0;font:inherit;font-size:var(--fs-xl);font-weight:var(--gewicht-zwaar);letter-spacing:0;line-height:1;text-align:center}
-input.lead.groot{border:var(--lijn) solid var(--line);caret-color:transparent}
+input.lead.groot{justify-items:normal;border:var(--lijn) solid var(--line);caret-color:transparent} /* 1.7: zonder justify-items:normal staat de placeholder links in plaats van in het midden */
 input.lead.groot::placeholder{color:var(--primary);opacity:1}
 input.lead.groot:focus{outline:var(--lijn-dik) solid var(--primary);outline-offset:0}
 
