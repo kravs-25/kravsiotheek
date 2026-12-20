@@ -1,14 +1,14 @@
 <!DOCTYPE html>
-<html lang="nl" class="app-schil" data-thema="kollectie">
+<html lang="nl" class="app-schil" data-thema="kravsiotheek">
 <head>
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kollectie</title>
+<title>Kravsiotheek</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Kollectie">
+<meta name="apple-mobile-web-app-title" content="Kravsiotheek">
 <meta name="theme-color" content="">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="syztem.css">  <!-- Kage Syztem 1.6: niet aanpassen in deze app -->
-<link rel="stylesheet" href="thema.css">  <!-- Kollectie: kleur = status -->
+<link rel="stylesheet" href="thema.css">  <!-- Kravsiotheek: kleur = status -->
 </head>
 <body>
 <div id="scroller"><div class="wrap">
@@ -61,7 +61,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       w.id = 'code-scherm'; w.className = 'codescherm';
       w.innerHTML = `<form class="code-kaart">
           <img src="icon-180.png" alt="" width="72" height="72">
-          <h2>Kollectie</h2>
+          <h2>Kravsiotheek</h2>
           <p>${melding || 'Voer de geheime code in.'}</p>
           <input class="field" id="code-invoer" type="password" autocomplete="current-password" placeholder="Geheime code" aria-label="Geheime code">
           <button class="btn wide" type="submit">Openen</button>
@@ -372,7 +372,7 @@ function bewaarDelen(titelId, wijzigingen, undo) {
 }
 
 
-/* ---------- Kleur betekent status (Kage Syztem, thema Kollectie) ---------- */
+/* ---------- Kleur betekent status (Kage Syztem, thema Kravsiotheek) ---------- */
 const stKleur = id => `var(--status-${STATUSSEN.some(s => s.id === id) ? id : 'towatch'})`;
 
 /* ---------- Weergaven ---------- */

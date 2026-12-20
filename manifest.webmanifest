@@ -1,6 +1,6 @@
 {
-  "name": "Kollectie",
-  "short_name": "Kollectie",
+  "name": "Kravsiotheek",
+  "short_name": "Kravsiotheek",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

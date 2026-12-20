@@ -1,14 +1,14 @@
 /* =====================================================================
-   Kage Syztem · thema Kollectie · voor 1.2
+   Kage Syztem · thema Kravsiotheek · voor 1.2
    Kleur betekent: de status van een titel. Zoals in Kravschappen is kleur
    een accent: de statuschip, de voortgangsbalk, het rondje vooraan en het
    gekozen segment in de keuzepil. Blokken zelf zijn neutraal.
    ===================================================================== */
-[data-thema="kollectie"]{
+[data-thema="kravsiotheek"]{
   --status-watching:var(--mosterd);   /* bezig, valt op */
   --status-waiting:var(--lavendel);   /* in de wacht */
   --status-finished:var(--olijf);     /* klaar */
   --status-towatch:var(--zeegroen);   /* nog te doen */
   --status-dropped:var(--roze);       /* gestopt */
-  /* --merk: niet overschreven, dus --bruin (zoals Kravschappen); app-icoon: tv in --op-kleur op bruin; ook theme_color */
+  /* --merk: niet overschreven, dus --bruin (zoals Kravschappen); app-icoon: lint in --op-kleur op bruin; ook theme_color */
 }
