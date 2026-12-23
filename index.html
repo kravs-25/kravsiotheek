@@ -54,7 +54,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
   window.API_MODUS = true;
   const KEY = 'kollectie-code';
   /** De bewaarde stand van deze telefoon weg: een andere code kan een andere persoon zijn. */
-  const wisStand = () => ['kollectie-stand', 'kollectie-anilist-2', 'kollectie-uit'].forEach(k => localStorage.removeItem(k));
+  const wisStand = () => ['kollectie-stand', 'kollectie-anilist-2', 'kollectie-uit', 'kollectie-tvmaze'].forEach(k => localStorage.removeItem(k));
   window.uitloggen = () => { try { wisStand(); localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
   const code = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
   function vraagCode(melding) {
@@ -104,7 +104,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
    Je ziet wat de eerste persoon ziet; met ?wie=… achter het adres wat de ander ziet (demo.js). Zelfde regels als het loket (Code.gs). */
 (function () {
   if (window.LOKET) return;
-  const KEY = 'kollectie-preview-v5';
+  const KEY = 'kollectie-preview-v6';
   const CDN = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
   const EXTRA = window.DEMO_SAMEN || { namen: { ik: 'Ik' }, titels: [], cijfers: [] };
   const EERSTE = Object.keys(EXTRA.namen)[0], gevraagd = new URLSearchParams(location.search).get('wie'), IK = EXTRA.namen[gevraagd] ? gevraagd : EERSTE;
@@ -180,7 +180,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
     ];
     B.forEach(([id, naam, schrijver, isbn, status, rating, type, jaar, notitie], k) => titels.push({ id, soort: 'boek', naam, schrijver, plaatje: /^http/.test(isbn) ? isbn : OL(isbn), status, rating, type, jaar, notitie, boekId: '', toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
     titels.forEach(t => { t.wie = EERSTE; });
-    return { titels: titels.concat(EXTRA.titels), delen, cijfers: EXTRA.cijfers, instellingen: [{ id: 'taal', waarde: 'engels' }] };
+    return { titels: titels.concat(EXTRA.titels), delen: delen.concat(EXTRA.delen || []), cijfers: EXTRA.cijfers, instellingen: [{ id: 'taal', waarde: 'engels' }] };
   }
   let db = null;
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
@@ -193,6 +193,12 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
     getState: () => kopie({ ik: IK, namen: EXTRA.namen, titels: db.titels.filter(ziet), delen: db.delen.filter(d => ziet(vind(d.titelId))), cijfers: db.cijfers.filter(c => ziet(vind(c.titelId))),
       instellingen: db.instellingen.filter(i => voor ? i.id.startsWith(voor) : !i.id.includes(':')).map(i => ({ id: i.id.slice(voor.length), waarde: i.waarde })) }),
     bewaar: (t, rijen) => {
+      // Even streng als het loket: een deel of cijfer hoort bij een titel die er al staat, alleen films en series mogen van samen zijn
+      rijen.forEach(r => {
+        const oud = db[t].find(y => y.id === r.id);
+        if ((t === 'delen' || t === 'cijfers') && !ziet(vind(r.titelId || (oud || {}).titelId))) throw new Error('dat mag niet');
+        if (t === 'titels' && r.wie === 'samen' && !['film', 'serie'].includes(r.soort || (oud || {}).soort)) throw new Error('dat mag niet');
+      });
       rijen.forEach(r => {
         const x = Object.assign({}, r, t === 'instellingen' ? { id: voor + r.id } : {}), b = db[t].find(y => y.id === x.id);
         if (b) Object.assign(b, x); else db[t].push(t === 'titels' ? Object.assign({ wie: IK }, x) : x);
@@ -206,7 +212,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
     }
   };
   window.PREVIEW = true;
-  window.previewReset = () => { try { localStorage.removeItem(KEY); localStorage.removeItem('kollectie-uit'); } catch (e) {} location.reload(); };
+  window.previewReset = () => { try { localStorage.removeItem(KEY); localStorage.removeItem('kollectie-uit'); localStorage.removeItem('kollectie-tvmaze'); } catch (e) {} location.reload(); };
   window.LOKET = (actie, ...args) => new Promise((ok, fout) => setTimeout(() => { try { ok(api[actie](...kopie(args))); } catch (e) { fout(e); } }, 120));
   document.addEventListener('DOMContentLoaded', () => {
     const b = document.createElement('button');
@@ -223,6 +229,7 @@ document.querySelector('meta[name=theme-color]').content = getComputedStyle(docu
 
 /* ---------- Iconen: één plek, eigen set (Kage Syztem, hoofdstuk 7) ---------- */
 const ICONEN = {
+  'poort': '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M2 4c3.2 1 6.6 1.4 10 1.4S18.8 5 22 4l-.6 3.4c-1 .3-2.1.5-3.2.7v2.5H20v2.6h-1.8V21h-2.8v-7.8H8.6V21H5.8v-7.8H4v-2.6h1.8V8.1c-1.1-.2-2.2-.4-3.2-.7zM8.6 8.4v2.2h2.1V8.6zm4.7.2v2h2.1V8.4z"/></svg>',
   'greep': '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="6" width="16" height="2.4" rx="1.2"/><rect x="4" y="10.8" width="16" height="2.4" rx="1.2"/><rect x="4" y="15.6" width="16" height="2.4" rx="1.2"/></svg>',
   'tv': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.2 2.8L12 6.4l3.8-3.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="7" width="19" height="14" rx="4.5"/></svg>',
   'schuifjes': '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="6" width="18" height="2.6" rx="1.3"/><circle cx="15.5" cy="7.3" r="3.3"/><rect x="3" y="15.4" width="18" height="2.6" rx="1.3"/><circle cx="8.5" cy="16.7" r="3.3"/></svg>',
@@ -291,21 +298,24 @@ const delenVan = id => D().delen.filter(d => d.titelId === id && zichtbaar(d)).s
 const seizoenenVan = id => delenVan(id).filter(d => d.soort !== 'extra');
 const extrasVan = id => delenVan(id).filter(d => d.soort === 'extra');
 const taal = () => ((D().instellingen || []).find(x => x.id === 'taal') || { waarde: 'engels' }).waarde;
+/** Een seizoen van TVmaze heeft een bronId onder nul (zie tvId), zodat het nooit botst met een AniList-nummer. */
+const vanTv = d => Number(d.bronId) < 0;
 /** Verse AniList-gegevens van een deel (opgehaald bij het openen), of null. De Sheet is dan alleen nog reserve. */
-const bron = d => d.bronId && S.bron && S.bron.media ? S.bron.media.get(Number(d.bronId)) || null : null;
+const bron = d => vanTv(d) ? tvSeizoen(d.bronId) : d.bronId && S.bron && S.bron.media ? S.bron.media.get(Number(d.bronId)) || null : null;
 const bronStatus = d => (bron(d) || {}).status || d.bronStatus;
 const nogBezig = d => NOG_BEZIG.includes(bronStatus(d));
 /** Hoeveel afleveringen er nu te kijken zijn: bij een lopende serie het aantal dat al is uitgezonden. */
 function beschikbaar(d) {
   const m = bron(d);
   if (!m) return d.bronStatus === 'NOT_YET_RELEASED' ? 0 : (getal(d.uitgezonden) || getal(d.afleveringen));
+  if (m.uitgezonden != null) return m.uitgezonden;   // serie: TVmaze kent de datum van elke aflevering
   if (m.status === 'NOT_YET_RELEASED') return 0;
   if (NOG_BEZIG.includes(m.status)) return m.nextAiringEpisode ? m.nextAiringEpisode.episode - 1 : (getal(d.uitgezonden) || getal(d.afleveringen) || getal(m.episodes));
   return getal(d.afleveringen) || getal(m.episodes) || getal(d.uitgezonden);
 }
 /** Totaal aantal afleveringen van een deel (ook wat nog moet uitkomen), als dat bekend is. */
-const aflTotaal = d => getal(d.afleveringen) || getal((bron(d) || {}).episodes) || beschikbaar(d);
-const deelNaam = (d, k) => d.naam || (d.soort === 'extra' ? 'Film' : 'Seizoen ' + (k + 1));
+const aflTotaal = d => ((bron(d) || {}).uitgezonden != null && getal(bron(d).episodes)) || getal(d.afleveringen) || getal((bron(d) || {}).episodes) || beschikbaar(d);
+const deelNaam = (d, k) => d.naam || (d.soort === 'extra' ? 'Film' : 'Seizoen ' + (d.formaat === 'SERIE' ? getal(d.positie) : k + 1));
 /** Poster (Syztem K): standaard klein vooraan een rij; 'groot' op de titelpagina. */
 const posterHtml = (t, klasse = '') => t.plaatje
   ? `<img class="poster${klasse ? ' ' + klasse : ''}" src="${esc(t.plaatje)}" alt="" loading="lazy" referrerpolicy="no-referrer">`
@@ -327,7 +337,7 @@ function tekenSkelet() { $('#main').innerHTML = [3, 2].map(n => `<h3 class="cat"
 function laad() {
   if (!S.data) { const l = leesLokaal(); if (l) { S.data = l; wissel(ingangenAan()[0]); } else tekenSkelet(); }
   LOKET('getState')
-    .then(s => { const eerste = !S.data, anders = !eerste && JSON.stringify(s) !== JSON.stringify(S.data); S.data = s; onthoudLokaal(s); if (eerste) wissel(ingangenAan()[0]); else if (!bezig && anders) teken(); zetStatusOm(); haalBron(); })
+    .then(s => { const eerste = !S.data, anders = !eerste && JSON.stringify(s) !== JSON.stringify(S.data); S.data = s; onthoudLokaal(s); if (eerste) wissel(ingangenAan()[0]); else if (!bezig && anders) teken(); zetStatusOm(); haalBron(); haalSeries(); })
     .catch(e => { if (!S.data) $('#main').innerHTML = `<div class="empty"><strong>Laden lukte niet</strong>${esc(e.message)}. Herlaad de pagina.</div>`; });
 }
 /** Eén voor één naar het loket: een deel of cijfer mag pas als de titel er staat. */
@@ -374,7 +384,7 @@ const GESTOPT = 'dropped';
 const isGestopt = t => t.status === GESTOPT;
 function statusVan(t) {
   if (isGestopt(t)) return GESTOPT;
-  if (t.soort !== 'anime') return t.status === 'towatch' || t.status === 'watching' ? t.status : 'finished';   // games, boeken en films: je kiest zelf
+  if (!soortVan(t).afl) return t.status === 'towatch' || t.status === 'watching' ? t.status : 'finished';   // games, boeken en films: je kiest zelf
   const alle = delenVan(t.id), sz = seizoenenVan(t.id);
   if (!alle.some(d => getal(d.gezien) > 0)) return 'towatch';
   if ((sz.length ? sz : alle).some(d => getal(d.gezien) < beschikbaar(d))) return 'watching';
@@ -417,6 +427,7 @@ const VIEWS = {
   games: { titel: 'Games', teken: tekenIngang },
   boeken: { titel: 'Boeken', teken: tekenIngang },
   films: { titel: 'Films', teken: tekenIngang },
+  series: { titel: 'Series', teken: tekenIngang },
   instellingen: { titel: 'Instellingen', teken: tekenInst }
 };
 /** Het schermmenu onder de titel (titel-schakelaar). */
@@ -439,7 +450,7 @@ function teken() {
   if (S.titelOpen && !titel(S.titelOpen)) S.titelOpen = null;
   if (SOORTEN[S.tab] && !ingangAan(S.tab)) Object.assign(S, { tab: ingangenAan()[0], titelOpen: null, sub: null, zoek: null });   // op een ander toestel uitgezet
   zetMenu(S.tab);
-  if (S.titelOpen && titel(S.titelOpen).soort === 'anime') tekenTitel();
+  if (S.titelOpen && soortVan(titel(S.titelOpen)).afl) tekenTitel();
   else if (S.titelOpen) tekenDetail();
   else VIEWS[S.tab].teken();
 }
@@ -504,19 +515,22 @@ function datumDelen(m) {
   return { groot: '?', klein: '' };
 }
 const veegTitel = (t, inhoud, klasse) => veegRij('t-' + t.id, [['wijzig', 'titel-naam', t.id, `${t.naam} hernoemen`], ['weg', 'titel-weg', t.id, `${t.naam} verwijderen`]], inhoud, klasse);
-/* ---------- Vier ingangen, één opbouw ----------
-   Hoofdpagina: Nu (kijken, spelen, lezen), Wachten (alleen anime) en Wil ik … als plank (Syztem K).
+/* ---------- Vijf ingangen, één opbouw ----------
+   Hoofdpagina: Nu (kijken, spelen, lezen), Wachten (anime en series) en Wil ik … als plank (Syztem K).
    Rechtsboven: ★ Collectie en zoeken. Subpagina's (S.sub): 'wil' (Komt eraan en Al uit), 'coll', 'groep' en 'nieuw' (anime). */
 const SOORTEN = {
-  anime:  { soort: 'anime', naam: 'Anime', icoon: 'tv', een: 'Anime', jouw: 'je anime', geen: 'Nog geen anime', groepKop: 'Status',
+  anime:  { soort: 'anime', naam: 'Anime', icoon: 'poort', afl: true, een: 'Anime', jouw: 'je anime', geen: 'Nog geen anime', groepKop: 'Status',
     status: { towatch: 'Wil ik zien', watching: 'Nu kijken', waiting: 'Wachten', finished: 'Gezien', [GESTOPT]: 'Gestopt' } },
   games:  { soort: 'game', naam: 'Games', icoon: 'controller', een: 'Game', jouw: 'je games', geen: 'Nog geen games', groepKop: 'Platforms', zonder: 'Zonder platform',
     status: { towatch: 'Wil ik spelen', watching: 'Nu spelen', finished: 'Uitgespeeld', [GESTOPT]: 'Gestopt' } },
   boeken: { soort: 'boek', naam: 'Boeken', icoon: 'boek', een: 'Boek', jouw: 'je boeken', geen: 'Nog geen boeken', groepKop: 'Types', zonder: 'Zonder type',
     status: { towatch: 'Wil ik lezen', watching: 'Nu lezen', finished: 'Gelezen', [GESTOPT]: 'Gestopt' } },
-  films:  { soort: 'film', naam: 'Films', icoon: 'film', een: 'Film', jouw: 'je films', geen: 'Nog geen films', groepKop: 'Gezien in', zonder: 'Jaar onbekend',
-    status: { towatch: 'Wil ik zien', watching: 'Nu kijken', finished: 'Gezien', [GESTOPT]: 'Gestopt' } }
+  films:  { soort: 'film', naam: 'Films', icoon: 'film', samen: true, een: 'Film', jouw: 'je films', geen: 'Nog geen films', groepKop: 'Gezien in', zonder: 'Jaar onbekend',
+    status: { towatch: 'Wil ik zien', watching: 'Nu kijken', finished: 'Gezien', [GESTOPT]: 'Gestopt' } },
+  series: { soort: 'serie', naam: 'Series', icoon: 'tv', afl: true, samen: true, een: 'Serie', jouw: 'je series', geen: 'Nog geen series', groepKop: 'Status',
+    status: { towatch: 'Wil ik zien', watching: 'Nu kijken', waiting: 'Wachten', finished: 'Gezien', [GESTOPT]: 'Gestopt' } }
 };
+/* afl = met seizoenen en afleveringen, status wordt berekend (anime en series). samen = Samen en Mij (films en series). */
 /* Welke ingangen je ziet en in welke volgorde: per persoon, in de instellingen 'ingangen' (volgorde) en 'ingangenUit'.
    Uitzetten verbergt alleen; de titels blijven staan. De eerste die aan staat is het startscherm. */
 const lijstInstelling = id => String(((D().instellingen || []).find(x => x.id === id) || {}).waarde || '').split(',').filter(x => SOORTEN[x]);
@@ -528,7 +542,7 @@ const naamStatus = t => soortVan(t).status[statusVan(t)];
 const animeTitels = () => D().titels.filter(t => t.soort === 'anime');
 const GROEP_ALLES = '*', GROEP_ZONDER = '-', PLANK_MAX = 8, NET_UIT_DAGEN = 60;
 
-/* Films zijn van samen of van jezelf (kolom wie). Een film van samen heeft één cijfer van jullie samen (kolom rating);
+/* Films en series zijn van samen of van jezelf (kolom wie). Wat van samen is heeft één cijfer van jullie samen (kolom rating);
    een eigen cijfer mag erbij en staat met je notitie in de tabel cijfers. */
 const SAMEN = 'samen';
 const ik = () => D().ik || '';
@@ -536,17 +550,17 @@ const wieNaam = id => (D().namen || {})[id] || id;
 const filmWie = () => S.filmWie || SAMEN;
 const vanFilmWie = t => (t.wie === SAMEN) === (filmWie() === SAMEN);
 const cijfersVan = t => (D().cijfers || []).filter(c => c.titelId === t.id && (t.wie === SAMEN || c.wie === ik()));
-const mijnOordeel = t => t.soort === 'film' ? cijfersVan(t).find(c => c.wie === ik()) || {} : { cijfer: t.rating, notitie: t.notitie };
+const mijnOordeel = t => soortVan(t).samen ? cijfersVan(t).find(c => c.wie === ik()) || {} : { cijfer: t.rating, notitie: t.notitie };
 /** Bewaar je eigen cijfer of notitie: bij een film in de tabel cijfers, anders bij de titel zelf. */
 function bewaarOordeel(t, velden) {
-  if (t.soort === 'film') return bewaar('cijfers', [Object.assign({ id: `${t.id}-${ik()}`, titelId: t.id, wie: ik() }, velden)]);
+  if (soortVan(t).samen) return bewaar('cijfers', [Object.assign({ id: `${t.id}-${ik()}`, titelId: t.id, wie: ik() }, velden)]);
   const v = { id: t.id };
   if ('cijfer' in velden) v.rating = velden.cijfer;
   if ('notitie' in velden) Object.assign(v, { notitie: velden.notitie, gewijzigd: Date.now() });
   bewaar('titels', [v]);
 }
 /** Alle titels van een ingang; bij Films alleen die van samen of van jou, zoals gekozen. */
-const titelsVan = tab => D().titels.filter(t => t.soort === SOORTEN[tab].soort && (tab !== 'films' || vanFilmWie(t)));
+const titelsVan = tab => D().titels.filter(t => t.soort === SOORTEN[tab].soort && (!SOORTEN[tab].samen || vanFilmWie(t)));
 
 /* ---------- Is het al uit? ----------
    Kolom uit: 2027-02-23, 2027-02 of 2027. Bij anime weet AniList het. Alleen een jaar of maand: pas uit als die voorbij is
@@ -557,20 +571,20 @@ function uitVanaf(t) {
   return (d ? new Date(j, m - 1, d) : m ? new Date(j, boek ? m - 1 : m, 1) : new Date(boek ? j : j + 1, 0, 1)).getTime();
 }
 function isUit(t) {
-  if (t.soort === 'anime') { const ds = delenVan(t.id); return !ds.length || !ds.every(d => bronStatus(d) === 'NOT_YET_RELEASED'); }
+  if (soortVan(t).afl) { const ds = delenVan(t.id); return !ds.length || !ds.every(d => bronStatus(d) === 'NOT_YET_RELEASED'); }
   return t.uit ? uitVanaf(t) <= Date.now() : getal(t.jaar) <= new Date().getFullYear();
 }
 /** Sinds wanneer iets uit is, als dat minder dan twee maanden geleden is; anders 0. Zo staat het vooraan in de plank. */
 function netUit(t) {
   let sinds = 0;
-  if (t.soort === 'anime') { const d = delenVan(t.id)[0], s = ((d && bron(d)) || {}).startDate || {}; if (s.day) sinds = new Date(s.year, s.month - 1, s.day).getTime(); }
+  if (soortVan(t).afl) { const d = delenVan(t.id)[0], s = ((d && bron(d)) || {}).startDate || {}; if (s.day) sinds = new Date(s.year, s.month - 1, s.day).getTime(); }
   else if (/^\d{4}-\d{2}-\d{2}$/.test(t.uit || '')) sinds = uitVanaf(t);
   const dagen = (Date.now() - sinds) / 864e5;
   return dagen >= 0 && dagen < NET_UIT_DAGEN ? sinds : 0;
 }
 /** Wanneer iets komt: sorteersleutel, datum voor de tijdlijn en wat er komt. */
 function komst(t) {
-  if (t.soort === 'anime') return komtEraan(t) || { sl: 1e13, datum: { groot: '?', klein: '' } };
+  if (soortVan(t).afl) return komtEraan(t) || { sl: 1e13, datum: { groot: '?', klein: '' } };
   const [year, month, day] = String(t.uit || t.jaar || '').split('-').map(Number);
   return { sl: uitVanaf(t) || 1e15, datum: datumDelen({ startDate: { year, month, day } }) };
 }
@@ -584,7 +598,7 @@ function wilVolgorde(ts) {
 
 /* ---------- Stukken die elke ingang gebruikt ---------- */
 /** Het cijfer dat telt in lijsten: bij een film van samen ons cijfer (kolom rating), bij een film van jezelf je eigen. */
-const cijferVan = t => t.soort === 'film' && t.wie !== SAMEN ? mijnOordeel(t).cijfer : t.rating;
+const cijferVan = t => soortVan(t).samen && t.wie !== SAMEN ? mijnOordeel(t).cijfer : t.rating;
 /** Cijfer als chip in de kleur van de status; geen cijfer een grijs streepje. */
 const cijferChip = (t, c = cijferVan(t)) => c !== '' && c != null
   ? `<span class="chip" style="--c:${stKleur(statusVan(t))}">${cijferTekst(c)}</span>`
@@ -594,19 +608,20 @@ function titelMeta(t) {
   if (t.soort === 'game') return platformsVan(t).join(' · ');
   if (t.soort === 'boek') return t.schrijver || '';
   if (t.soort === 'film') return String(t.jaar || '');
+  if (t.soort === 'serie') { const n = seizoenenVan(t.id).filter(d => bronStatus(d) !== 'NOT_YET_RELEASED').length; return n ? `${n} ${n === 1 ? 'seizoen' : 'seizoenen'}` : String(t.jaar || ''); }
   const n = seizoenenVan(t.id).reduce((s, d) => s + aflTotaal(d), 0);
   return n ? `${n} afl.` : '';
 }
 const titelRij = (t, meta, rechts) => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, meta)}${rechts}</div>`);
 const tijdlijn = rijen => `<div class="tijdlijn" style="--c:${stKleur('waiting')}">${rijen.map(({ t, k, meta }) => `<div class="tl-rij"><div class="tl-datum${k.datum.exact ? '' : ' vaag'}"><b>${esc(k.datum.groot)}</b>${k.datum.klein ? `<i>${esc(k.datum.klein)}</i>` : ''}</div>
     <div class="items"><button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}${rijTekst(t.naam, meta)}${k.datum.binnenkort ? '<span class="chip vol">deze week</span>' : ''}</span></button></div></div>`).join('')}</div>`;
-const wiePil = () => S.tab !== 'films' ? '' : `<div class="keuzepil" role="group" aria-label="Van wie">${[[SAMEN, 'Samen'], ['mij', 'Mij']].map(([id, n]) => `<button type="button"${id === filmWie() ? ' class="gekozen"' : ''} aria-pressed="${id === filmWie()}" data-act="film-wie" data-id="${id}">${n}</button>`).join('')}</div>`;
+const wiePil = () => !SOORTEN[S.tab].samen ? '' : `<div class="keuzepil" role="group" aria-label="Van wie">${[[SAMEN, 'Samen'], ['mij', 'Mij']].map(([id, n]) => `<button type="button"${id === filmWie() ? ' class="gekozen"' : ''} aria-pressed="${id === filmWie()}" data-act="film-wie" data-id="${id}">${n}</button>`).join('')}</div>`;
 function zetActieknop() { $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', `${SOORTEN[S.tab].een} toevoegen`); }
 const subNaam = () => S.sub === 'wil' ? SOORTEN[S.tab].status.towatch : S.sub === 'coll' ? 'Collectie' : S.sub === 'nieuw' ? 'Nieuw gevonden' : S.sub === 'groep' ? groepNaam(S.tab, S.groep) : SOORTEN[S.tab].naam;
 
 /* ---------- Hoofdpagina ---------- */
 function tekenIngang() {
-  if (S.tab === 'anime') haalBron(); else haalUit();
+  if (S.tab === 'anime') haalBron(); else if (S.tab === 'series') haalSeries(); else haalUit();
   if (S.sub === 'nieuw') { zetKop('Nieuw gevonden', 'Anime'); return tekenNieuw(); }
   if (S.sub === 'wil') return tekenWil();
   if (S.sub === 'coll') return tekenCollectie();
@@ -631,7 +646,7 @@ function tekenIngang() {
   const vs = S.tab === 'anime' ? vondstenNu() : [];
   if (vs.length) h += `<div class="group"><button type="button" class="nav-row" data-act="sub-open" data-id="nieuw"><span class="ico">${ico('vonk')}</span><span class="lbltxt">Nieuw gevonden</span><span class="chip vol">${vs.length}</span><span class="chev2"></span></button></div>`;
   const nu = van('watching').sort(opRecent);
-  if (nu.length) h += `<h3 class="cat">${s.status.watching}</h3><div class="items" style="--c:${stKleur('watching')}">${nu.map(S.tab === 'anime' ? nuAnimeRij : nuRij).join('')}</div>`;
+  if (nu.length) h += `<h3 class="cat">${s.status.watching}</h3><div class="items" style="--c:${stKleur('watching')}">${nu.map(s.afl ? nuAflRij : nuRij).join('')}</div>`;
   const wacht = van('waiting').sort((a, b) => komst(a).sl - komst(b).sl || opCijfer(a, b));
   if (wacht.length) h += `<h3 class="cat">${s.status.waiting}</h3>${tijdlijn(wacht.map(t => { const k = komst(t); return { t, k, meta: k.wat }; }))}`;
   const wil = van('towatch');
@@ -642,8 +657,8 @@ function tekenIngang() {
   S.plankVan = S.tab + filmWie();
   if (schuif && $('#main .plank')) $('#main .plank').scrollLeft = schuif;
 }
-/** Anime die je kijkt: de volgende aflevering, met het tikrondje (+1). */
-function nuAnimeRij(t) {
+/** Anime of serie die je kijkt: de volgende aflevering, met het tikrondje (+1). */
+function nuAflRij(t) {
   const v = volgende(t), vg = voortgang(t), label = v && v.meer ? deelNaam(v.d, v.k) : '';
   const uit = v ? beschikbaar(v.d) : 0, eind = (vg && vg.tot) || uit, pr = n => Math.min(100, Math.round(n / eind * 100));
   const balk = vg && eind ? `<span class="balk"><i class="uit" style="width:${pr(uit)}%"></i><i style="width:${pr(vg.gezien)}%"></i></span>
@@ -671,22 +686,22 @@ function tekenWil() {
 }
 
 /* ---------- ★ Collectie: kerngetallen, Alles en de groepen (Syztem 1.4: posterstapel, 1.5: balk in delen) ---------- */
-const inCollectie = tab => titelsVan(tab).filter(t => ['finished', GESTOPT].includes(statusVan(t)) || (tab === 'anime' && statusVan(t) !== 'towatch'));
-const ANIME_GROEPEN = [['gezien', 'Gezien', t => statusVan(t) === 'finished'], ['loopt', 'Loopt', t => ['watching', 'waiting'].includes(statusVan(t))], ['gestopt', 'Gestopt', isGestopt]];
+const inCollectie = tab => titelsVan(tab).filter(t => ['finished', GESTOPT].includes(statusVan(t)) || (SOORTEN[tab].afl && statusVan(t) !== 'towatch'));
+const AFL_GROEPEN = [['gezien', 'Gezien', t => statusVan(t) === 'finished'], ['loopt', 'Loopt', t => ['watching', 'waiting'].includes(statusVan(t))], ['gestopt', 'Gestopt', isGestopt]];
 /** De waarden waarop een ingang groepeert; een game kan er meer hebben. */
 const groepWaarden = t => t.soort === 'game' ? platformsVan(t) : [t.soort === 'boek' ? typeVan(t) : String(t.gezienIn || '')].filter(Boolean);
 /** [id, naam, titels] per groep. Meeste titels eerst; Films op jaar, nieuwste eerst; zonder waarde als laatste. */
 function groepen(tab, ts) {
-  if (tab === 'anime') return ANIME_GROEPEN.map(([id, naam, f]) => [id, naam, ts.filter(f)]).filter(g => g[2].length);
+  if (SOORTEN[tab].afl) return AFL_GROEPEN.map(([id, naam, f]) => [id, naam, ts.filter(f)]).filter(g => g[2].length);
   const g = [...new Set(ts.flatMap(groepWaarden))].map(w => [w, w, ts.filter(t => groepWaarden(t).includes(w))])
     .sort((a, b) => tab === 'films' ? b[0].localeCompare(a[0]) : (b[2].length - a[2].length) || opPlatform(a[0], b[0]));
   const zonder = ts.filter(t => !groepWaarden(t).length);
   return zonder.length ? g.concat([[GROEP_ZONDER, SOORTEN[tab].zonder, zonder]]) : g;
 }
-const groepNaam = (tab, id) => id === GROEP_ALLES ? 'Alles' : id === GROEP_ZONDER ? SOORTEN[tab].zonder : (ANIME_GROEPEN.find(g => tab === 'anime' && g[0] === id) || [id, tab === 'films' ? `Gezien in ${id}` : id])[1];
+const groepNaam = (tab, id) => id === GROEP_ALLES ? 'Alles' : id === GROEP_ZONDER ? SOORTEN[tab].zonder : (AFL_GROEPEN.find(g => SOORTEN[tab].afl && g[0] === id) || [id, tab === 'films' ? `Gezien in ${id}` : id])[1];
 const aflGezien = t => delenVan(t.id).reduce((s, d) => s + getal(d.gezien), 0);
-/** Minuten gekeken: per deel de AniList-duur per aflevering, anders 24 minuten. */
-const minutenGezien = t => delenVan(t.id).reduce((s, d) => s + getal(d.gezien) * (getal((bron(d) || {}).duration) || 24), 0);
+/** Minuten gekeken: per deel de duur per aflevering van AniList of TVmaze, anders 24 minuten (serie 45). */
+const minutenGezien = t => delenVan(t.id).reduce((s, d) => s + getal(d.gezien) * (getal((bron(d) || {}).duration) || (t.soort === 'serie' ? 45 : 24)), 0);
 function tekenCollectie() {
   const s = SOORTEN[S.tab], ts = inCollectie(S.tab), klaar = s.status.finished.toLowerCase();
   zetKop('Collectie', s.naam);
@@ -695,7 +710,7 @@ function tekenCollectie() {
   const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
   const cs = ts.map(cijferVan).filter(c => c !== '' && c != null), gem = cs.length ? cijferTekst(cs.reduce((a, c) => a + getal(c), 0) / cs.length) : '–';
   let h = `<div class="getallen">${kern(ts.filter(t => statusVan(t) === 'finished').length, klaar, stKleur('finished'))}${kern(gem, 'gemiddeld')}`;
-  if (S.tab === 'anime') h += kern(ts.reduce((a, t) => a + aflGezien(t), 0).toLocaleString('nl-NL'), 'afleveringen') + kern(Math.round(ts.reduce((a, t) => a + minutenGezien(t), 0) / 60).toLocaleString('nl-NL') + '<small> u</small>', 'gekeken');
+  if (s.afl) h += kern(ts.reduce((a, t) => a + aflGezien(t), 0).toLocaleString('nl-NL'), 'afleveringen') + kern(Math.round(ts.reduce((a, t) => a + minutenGezien(t), 0) / 60).toLocaleString('nl-NL') + '<small> u</small>', 'gekeken');
   // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer
   const rij = ([id, naam, r]) => {
     const uit = r.filter(t => statusVan(t) === 'finished').length, st = r.filter(isGestopt).length;
@@ -729,7 +744,7 @@ function tekenTreffers() {
     return i < 0 || zoekKern(n).length !== n.length ? esc(n) : esc(n.slice(0, i)) + `<b>${esc(n.slice(i, i + q.length))}</b>` + esc(n.slice(i + q.length));
   };
   const rij = t => {
-    const meta = [soort === 'film' ? (t.wie === SAMEN ? 'Samen' : 'Mij') : '', statusVan(t) === 'finished' ? '' : naamStatus(t), soort === 'anime' ? '' : titelMeta(t)].filter(Boolean).join(' · ');
+    const meta = [soortVan(t).samen ? (t.wie === SAMEN ? 'Samen' : 'Mij') : '', statusVan(t) === 'finished' ? '' : naamStatus(t), soort === 'anime' ? '' : titelMeta(t)].filter(Boolean).join(' · ');
     return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span><span class="pname">${naamHtml(t.naam)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</span>${cijferChip(t)}</div>`);
   };
   $('#main').innerHTML = `${q ? '' : '<h3 class="cat">Op naam</h3>'}<div class="items">${ts.map(rij).join('')}</div>`;
@@ -753,9 +768,21 @@ function veegRij(key, acties, inhoud, klasse = '') {
 }
 
 /* ---------- Titelpagina ---------- */
+/** Rij die iets opent, met rechts de waarde. */
+const openRij = (act, id, naam, rechts) => `<button type="button" class="item" data-act="${act}" data-id="${id}"><span class="check zonder-voor"><span class="pname">${naam}</span>${rechts}<span class="chevr"></span></span></button>`;
+/** Status als chip, met Samen erbij als hij van jullie samen is. */
+const statusChips = t => soortVan(t).samen && t.wie === SAMEN ? `<span class="chips"><span class="chip">${naamStatus(t)}</span><span class="chip" style="--c:var(--muted)">Samen</span></span>` : `<span class="chip">${naamStatus(t)}</span>`;
+/** Jouw cijfer; bij iets van samen eerst Ons cijfer en ook dat van de ander. */
+function cijferRijen(t) {
+  const samen = soortVan(t).samen && t.wie === SAMEN;
+  return (samen ? openRij('rating-ons', t.id, 'Ons cijfer', cijferChip(t)) : '') + openRij('rating-open', t.id, 'Jouw cijfer', cijferChip(t, mijnOordeel(t).cijfer ?? ''))
+    + (samen ? cijfersVan(t).filter(c => c.wie !== ik() && c.cijfer !== '' && c.cijfer != null).map(c => `<div class="item"><div class="check zonder-voor"><span class="pname">${esc(wieNaam(c.wie))}</span>${cijferChip(t, c.cijfer)}</div></div>`).join('') : '');
+}
+const verplaatsRij = t => { const samen = t.wie === SAMEN; return navRij('film-verplaats', samen ? 'persoon' : 'personen', samen ? 'Verplaats naar Mij' : 'Verplaats naar Samen', t.id, false); };
 function tekenTitel() {
   const t = titel(S.titelOpen);
-  zetKop(t.naam, S.zoek != null ? 'Anime' : subNaam());
+  const s = soortVan(t), serie = t.soort === 'serie', samen = s.samen && t.wie === SAMEN;
+  zetKop(t.naam, S.zoek != null ? s.naam : subNaam());
   const sz = seizoenenVan(t.id), ex = extrasVan(t.id);
   const totaal = sz.reduce((s, d) => s + aflTotaal(d), 0);
   const gezien = sz.reduce((s, d) => s + getal(d.gezien), 0);
@@ -763,21 +790,24 @@ function tekenTitel() {
   const st = statusVan(t), kleur = stKleur(st);
   // Poster groot met ernaast de status en de voortgang
   let h = `<div class="titel-met-lead met-poster" style="--c:${kleur}"><button type="button" class="poster-knop" data-act="plaatje-kies" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
-    <div><span class="chip">${statusNaam(st)}</span>${totaal ? `<span class="balk"><i style="width:${Math.min(100, Math.round(gezien / totaal * 100))}%"></i></span><span class="pmeta">${gezien} van ${totaal} afleveringen</span>` : ''}</div></div>`;
-  h += `<div class="group"><button type="button" class="item" data-act="rating-open" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">Jouw cijfer</span>${cijferChip(t)}<span class="chevr"></span></span></button></div>`;
+    <div>${statusChips(t)}${totaal ? `<span class="balk"><i style="width:${Math.min(100, Math.round(gezien / totaal * 100))}%"></i></span><span class="pmeta">${gezien} van ${totaal} afleveringen</span>` : ''}</div></div>`;
+  h += `<div class="group">${cijferRijen(t)}</div>`;
   h += `<h3 class="cat">Seizoenen</h3><div class="items" style="--c:${kleur}">`;
   sz.forEach((d, k) => { h += deelRij(d, k, open === d.id); });
-  h += actieRij('deel-toevoegen', t.id, 'Seizoen of film toevoegen') + '</div>';
+  // Een serie van TVmaze krijgt zijn seizoenen vanzelf
+  h += (serie && t.bronId ? '' : actieRij('deel-toevoegen', t.id, serie ? 'Seizoen toevoegen' : 'Seizoen of film toevoegen')) + '</div>';
   if (ex.length) h += `<h3 class="cat">Films</h3><div class="items" style="--c:${kleur}">${ex.map((d, k) => deelRij(d, k, false)).join('')}</div>`;
   h += `<div class="group">
+    ${s.samen ? verplaatsRij(t) : ''}
     ${navRij('titel-naam', 'potlood', 'Naam wijzigen', t.id)}
     ${navRij('plaatje-kies', 'plaatje', 'Plaatje kiezen', t.id)}
-    ${delenVan(t.id).some(d => d.bronId) ? navRij('titel-nieuw', 'vakjes', 'Nieuwe delen zoeken', t.id) : ''}
-    ${isGestopt(t) ? navRij('gestopt', 'tv', 'Weer oppakken', t.id, false) : navRij('gestopt', 'ontkoppel', 'Zet op Gestopt', t.id, false, stKleur(GESTOPT))}
+    ${!serie && delenVan(t.id).some(d => d.bronId) ? navRij('titel-nieuw', 'vakjes', 'Nieuwe delen zoeken', t.id) : ''}
+    ${isGestopt(t) ? navRij('gestopt', soortVan(t).icoon, 'Weer oppakken', t.id, false) : navRij('gestopt', 'ontkoppel', 'Zet op Gestopt', t.id, false, stKleur(GESTOPT))}
     ${actieRij('titel-weg', t.id, 'Verwijder', true)}
   </div>`;
+  if (serie && t.bronId) h += `<p class="note">Gegevens van <a href="https://www.tvmaze.com/shows/${esc(t.bronId)}" target="_blank" rel="noopener">TVmaze</a>.</p>`;
   $('#main').innerHTML = h;
-  ververs(t);
+  if (serie) haalSeries(); else ververs(t);
 }
 /** Het opengeklapte seizoen: je eigen keuze, anders het eerste dat nog niet af is. */
 function openSeizoen(titelId) {
@@ -802,7 +832,8 @@ function deelRij(d, k, open) {
   const kop = klapbaar
     ? `<div class="check">${vink}<button type="button" class="klapknop" data-act="deel-klap" data-id="${d.id}" aria-expanded="${open}">${rijTekst(naam, meta)}<span class="getal">${esc(rechts)}</span><span class="chevr klap"></span></button></div>`
     : `<div class="check">${vink}${rijTekst(naam, meta)}<span class="getal">${esc(rechts)}</span></div>`;
-  const rij = veegRij('d-' + d.id, [['wijzig', 'deel-wijzig', d.id, `${naam} wijzigen`], ['weg', 'deel-weg', d.id, `${naam} verwijderen`]], kop, af ? 'on' : '');
+  // Seizoenen van TVmaze houdt de app zelf bij: niets te wijzigen of weg te halen
+  const rij = vanTv(d) ? `<div class="item${af ? ' on' : ''}">${kop}</div>` : veegRij('d-' + d.id, [['wijzig', 'deel-wijzig', d.id, `${naam} wijzigen`], ['weg', 'deel-weg', d.id, `${naam} verwijderen`]], kop, af ? 'on' : '');
   if (!klapbaar) return rij;
   return `<div class="klaprij">${rij}${open ? `<div class="klap-inhoud">${afleveringen(d)}</div>` : ''}</div>`;
 }
@@ -862,14 +893,12 @@ function tekenDetail() {
   const t = titel(S.titelOpen), s = soortVan(t), st = statusVan(t), wil = st === 'towatch', film = t.soort === 'film', samen = film && t.wie === SAMEN;
   zetKop(t.naam, S.zoek != null ? s.naam : subNaam());
   const meta = [film ? '' : titelMeta(t), t.jaar].filter(Boolean).join(' · '), mij = mijnOordeel(t);
-  const rij = (act, naam, rechts) => `<button type="button" class="item" data-act="${act}" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">${naam}</span>${rechts}<span class="chevr"></span></span></button>`;
+  const rij = (act, naam, rechts) => openRij(act, t.id, naam, rechts);
   const waarde = v => `<span class="getal">${esc(v || '–')}</span>`;
   let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="${t.soort === 'boek' ? 'boek-plaatje' : 'game-plaatje'}" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
-    <div>${samen ? `<span class="chips"><span class="chip">${naamStatus(t)}</span><span class="chip" style="--c:var(--muted)">Samen</span></span>` : `<span class="chip">${naamStatus(t)}</span>`}${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
+    <div>${statusChips(t)}${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
   h += `<div class="group">
-    ${wil || !samen ? '' : rij('rating-ons', 'Ons cijfer', cijferChip(t))}
-    ${wil ? '' : rij('rating-open', 'Jouw cijfer', cijferChip(t, mij.cijfer ?? ''))}
-    ${wil || !samen ? '' : cijfersVan(t).filter(c => c.wie !== ik() && c.cijfer !== '' && c.cijfer != null).map(c => `<div class="item"><div class="check zonder-voor"><span class="pname">${esc(wieNaam(c.wie))}</span>${cijferChip(t, c.cijfer)}</div></div>`).join('')}
+    ${wil ? '' : cijferRijen(t)}
     ${wil ? rij('uit-wijzig', isUit(t) ? 'Uitgekomen' : 'Komt uit', waarde(uitTekst(t))) : ''}
     ${t.soort === 'game' ? rij('game-platform', platformsVan(t).length > 1 ? 'Platforms' : 'Platform', waarde(platformsVan(t).join(' · '))) : ''}
     ${t.soort === 'boek' ? rij('boek-type', 'Type', waarde(typeVan(t))) : ''}
@@ -885,7 +914,7 @@ function tekenDetail() {
   const ICOON = { towatch: 'bladwijzer', watching: s.icoon, finished: 'vinkje', [GESTOPT]: 'ontkoppel' };
   h += `<div class="group">
     ${VERVOLG[st].filter(x => s.status[x]).map(x => `<button type="button" class="nav-row" data-act="status-zet" data-id="${t.id}" data-status="${x}"><span class="ico" style="--c:${stKleur(x)}">${ico(ICOON[x])}</span><span class="lbltxt">Zet op ${s.status[x]}</span><span></span></button>`).join('')}
-    ${film ? navRij('film-verplaats', samen ? 'persoon' : 'personen', samen ? 'Verplaats naar Mij' : 'Verplaats naar Samen', t.id, false) : ''}
+    ${film ? verplaatsRij(t) : ''}
     ${navRij('titel-naam', 'potlood', 'Naam wijzigen', t.id)}
     ${navRij(t.soort === 'boek' ? 'boek-plaatje' : 'game-plaatje', 'plaatje', 'Plaatje kiezen', t.id)}
     ${actieRij('titel-weg', t.id, 'Verwijder', true)}
@@ -1215,7 +1244,7 @@ async function openBoekPlaatjes(id) {
 /** Subpagina's van Instellingen (S.sub). Met 'bij' staat de rij er alleen als die ingang aan staat. */
 const INST = {
   ingangen: { titel: 'Ingangen', icoon: 'vakjes', teken: instIngangen },
-  taal: { titel: 'Anime-namen', icoon: 'tv', bij: 'anime', teken: instTaal },
+  taal: { titel: 'Anime-namen', icoon: 'poort', bij: 'anime', teken: instTaal },
   platforms: { titel: 'Platforms', icoon: 'controller', bij: 'games', teken: instPlatforms }
 };
 const instToon = id => !INST[id].bij || ingangAan(INST[id].bij);
@@ -1305,7 +1334,7 @@ async function haalBron() {
 const BRON_KEY = 'kollectie-anilist-2';
 try { localStorage.removeItem('kollectie-anilist'); } catch (e) {} // oude kalender-stand
 try { const b = JSON.parse(localStorage.getItem(BRON_KEY)); if (b && b.media) S.bron = Object.assign(b, { media: new Map(b.media.map(m => [m.id, m])), laden: false }); } catch (e) {}
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.data) haalBron(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.data) { haalBron(); haalSeries(); } });
 
 /** Wanneer iets uitkomt: sorteersleutel, groep ("Zomer 2027") en korte datum, als die bekend is. */
 function aankWanneer(m) {
@@ -1350,6 +1379,151 @@ function negeerVondst(id) {
   melding(lijst.length > 1 ? `${lijst.length} genegeerd.` : 'Genegeerd.', 'Ongedaan maken', () => zet(oud));
 }
 
+
+/* ================= TVmaze (series) =================
+   Gratis, zonder account (CC BY-SA: met bronvermelding op de pagina van de serie). Titel: bronId = nummer van de serie.
+   Seizoen: bronId = tvId(serie, seizoen). De telefoon onthoudt per serie wanneer elke aflevering uitkomt; tvSeizoen maakt daar
+   dezelfde gegevens van als AniList geeft, zodat status, Wachten en Komt eraan voor anime en series hetzelfde werken. */
+const TV_KEY = 'kollectie-tvmaze', TV_VERS = 12 * 36e5, TV_KLAAR = 30 * 864e5, TV_FOUT = 30 * 6e4;
+const tvShows = (() => { try { return JSON.parse(localStorage.getItem(TV_KEY)) || {}; } catch (e) { return {}; } })();
+async function tvmaze(pad, poging = 0) {
+  const r = await fetch('https://api.tvmaze.com' + pad);
+  if (r.status === 429 && poging < 3) { await new Promise(k => setTimeout(k, 4000)); return tvmaze(pad, poging + 1); }
+  if (!r.ok) throw new Error('TVmaze ' + r.status);
+  return r.json();
+}
+/** Een serie met alle seizoenen. Per seizoen: n = al uitgekomen, straks = tijden van wat nog komt (0 = nog geen datum). */
+async function haalSerie(id) {
+  const x = await tvmaze(`/shows/${Number(id)}?embed[]=seasons&embed[]=episodes`), nu = Date.now(), eind = x.status === 'Ended';
+  const eps = x._embedded.episodes, tijd = e => Date.parse(e.airstamp || e.airdate || '') || 0;
+  const verst = Math.max(0, ...eps.filter(e => tijd(e) && tijd(e) <= nu).map(e => e.season));   // laatste seizoen dat al begonnen is
+  const bekend = new Map(x._embedded.seasons.filter(z => z.number).map(z => [z.number, z]));
+  eps.forEach(e => { if (!bekend.has(e.season)) bekend.set(e.season, { number: e.season }); });
+  if (!bekend.size && !eind) bekend.set(1, { number: 1, premiereDate: x.premiered });
+  const seizoenen = [...bekend.values()].sort((a, b) => a.number - b.number).map(z => {
+    const ts = eps.filter(e => e.season === z.number).map(tijd), uit = t => t ? t <= nu : eind || z.number < verst;
+    return { nr: z.number, order: getal(z.episodeOrder), start: z.premiereDate || '', tot: Date.parse(z.endDate || '') || 0, n: ts.filter(uit).length, straks: ts.filter(t => !uit(t)) };
+  }).filter(z => z.n || z.straks.length || !eind);
+  const show = { id: x.id, tijd: nu, eind, duur: x.averageRuntime || x.runtime || 0, seizoenen };
+  tvShows[x.id] = show;
+  try { localStorage.setItem(TV_KEY, JSON.stringify(tvShows)); } catch (e) {}
+  return { show, naam: x.name, jaar: (x.premiered || '').slice(0, 4), plaatje: (x.image || {}).medium || '' };
+}
+/** Serie en seizoen in één getal onder nul: de kolom bronId bewaart alleen getallen. */
+const tvId = (show, nr) => -(Number(show) * 1e4 + Number(nr));
+/** Een seizoen in de vorm van AniList, uitgerekend voor dit moment; null als deze telefoon de serie nog niet heeft opgehaald. */
+function tvSeizoen(bronId) {
+  const id = Math.floor(-bronId / 1e4), nr = -bronId % 1e4, show = tvShows[id], z = show && show.seizoenen.find(x => x.nr === nr);
+  if (!z) return null;
+  const nu = Date.now(), n = z.n + z.straks.filter(t => t && t <= nu).length, lijst = z.n + z.straks.length;
+  const klaar = n > 0 && n >= lijst && (n >= z.order || show.eind || (z.tot && z.tot < nu - 864e5) || show.seizoenen.some(x => x.nr > nr && x.n));
+  const komt = Math.min(...z.straks.filter(t => t > nu)), [year, month, day] = z.start.split('-').map(Number);
+  return { id: bronId, uitgezonden: n, episodes: klaar ? n : Math.max(z.order, lijst) || null, status: klaar ? 'FINISHED' : n ? 'RELEASING' : 'NOT_YET_RELEASED',
+    startDate: { year, month, day }, nextAiringEpisode: komt < Infinity ? { episode: n + 1, airingAt: komt / 1000 } : null, duration: show.duur };
+}
+/** Wat van een seizoen in de Sheet staat (reserve als TVmaze er niet is). Vast id: twee telefoons kunnen hetzelfde seizoen niet dubbel toevoegen. */
+function deelUitSerie(titelId, showId, z) {
+  const bronId = tvId(showId, z.nr), m = tvSeizoen(bronId);
+  return { id: `${titelId}-s${z.nr}`, titelId, soort: 'seizoen', positie: z.nr, naam: '', bronId, formaat: 'SERIE', jaar: m.startDate.year || '',
+    afleveringen: m.episodes || '', uitgezonden: m.status === 'RELEASING' ? m.uitgezonden : '', bronStatus: m.status };
+}
+/** Series bijwerken: hoogstens elke 12 uur, afgelopen series elke 30 dagen. Een nieuw seizoen komt er vanzelf bij. */
+let seriesBezig = false;
+async function haalSeries() {
+  if (seriesBezig || !D() || !ingangAan('series')) return;
+  const oud = id => { const x = tvShows[id]; return !x || (Date.now() - x.tijd > (x.eind ? TV_KLAAR : TV_VERS)); };
+  const rij = [...new Set(D().titels.filter(t => t.soort === 'serie' && t.bronId && !isGestopt(t)).map(t => String(t.bronId)))].filter(oud).filter(id => Date.now() - (serieFout[id] || 0) > TV_FOUT);
+  if (!rij.length) return;
+  seriesBezig = true;
+  const vers = [];
+  try {
+    const werk = async () => { while (rij.length) { const id = rij.shift(); try { await haalSerie(id); vers.push(id); } catch (e) { serieFout[id] = Date.now(); } } };
+    await Promise.all([werk(), werk(), werk()]);
+    const w = [];
+    D().titels.filter(t => t.soort === 'serie' && vers.includes(String(t.bronId))).forEach(t => tvShows[t.bronId].seizoenen.forEach(z => {
+      const nieuw = deelUitSerie(t.id, t.bronId, z), nu = D().delen.find(d => d.id === nieuw.id);
+      if (!nu || ['afleveringen', 'uitgezonden', 'bronStatus', 'jaar'].some(k => String(nu[k] ?? '') !== String(nieuw[k]))) w.push(nieuw);   // zonder 'gezien': dat blijft staan
+    }));
+    if (w.length) bewaar('delen', w); else if (vers.length) teken();
+  } finally { seriesBezig = false; }
+}
+const serieFout = {};
+const serieWieKeuze = () => `<div class="lbl"><span>Voor wie</span>${kiesPil('serie-wie', [[SAMEN, 'Samen'], ['mij', 'Mij']], S.serieWie, 'Voor wie')}</div>`;
+function openSerieZoeken() {
+  S.zoekDoel = null; S.zoekQ = '';
+  openSheet(`<h4>Serie toevoegen</h4>
+    <input class="field" type="search" id="sr-zoek" placeholder="Zoek op TVmaze" autocomplete="off" enterkeyhint="search" aria-label="Zoek op TVmaze">
+    <div id="ac" class="scroll-lijst">${zelfRij()}</div>`, true);
+}
+let serieTimer;
+function zoekSerieInvoer(q) {
+  clearTimeout(serieTimer);
+  S.zoekQ = q.trim();
+  if (!S.zoekQ) { $('#ac').innerHTML = zelfRij(); return; }
+  serieTimer = setTimeout(async () => {
+    const vraag = S.zoekQ;
+    $('#ac').innerHTML = `<p class="note">Zoeken…</p>`;
+    try {
+      const xs = (await tvmaze('/search/shows?q=' + encodeURIComponent(vraag))).map(x => x.show);
+      if (vraag !== S.zoekQ || !$('#ac')) return;
+      $('#ac').innerHTML = (xs.length ? '' : `<p class="note">Niets gevonden voor “${esc(vraag)}”.</p>`) + zelfRij(xs.map(x => {
+        const al = wikiMetBron(x.id, 'serie')[0], net = (x.webChannel || x.network || {}).name;
+        return `<button type="button" class="item" data-act="serie-kies" data-id="${x.id}"><span class="check met-poster">${posterHtml({ naam: x.name, plaatje: (x.image || {}).medium })}${rijTekst(x.name, [(x.premiered || '').slice(0, 4), net].filter(Boolean).join(' · '))}
+          ${al ? `<span class="chip" style="--c:${stKleur(statusVan(al))}">${esc(naamStatus(al))}</span>` : ''}</span></button>`;
+      }).join(''));
+    } catch (e) {
+      if (vraag === S.zoekQ && $('#ac')) $('#ac').innerHTML = `<p class="note">TVmaze is even niet bereikbaar.</p>` + zelfRij();
+    }
+  }, 350);
+}
+/** Een serie gekozen: voor wie, en dan komen alle seizoenen erbij. */
+async function kiesSerie(id) {
+  S.serieWie = filmWie(); S.nieuweSerie = null; S.serieKeuze = id;
+  $('#venster .sheet').classList.remove('vast');
+  $('#venster-inhoud').innerHTML = `<h4>Seizoenen zoeken…</h4>${SKELET_RIJEN(2)}`;
+  try {
+    const x = await haalSerie(id);
+    if (S.serieKeuze !== id || $('#venster').hidden) return;
+    S.nieuweSerie = x;
+    const n = x.show.seizoenen.length;
+    $('#venster-inhoud').innerHTML = `<h4>${esc(x.naam)}</h4>${serieWieKeuze()}
+      <p class="note">${n === 1 ? 'Er komt 1 seizoen bij.' : `Er komen ${n} seizoenen bij.`} Wat je al hebt gezien, vink je daarna af.</p>
+      <div class="acts"><button type="button" class="btn wide" data-act="serie-bewaar">Toevoegen</button></div>`;
+  } catch (e) {
+    if (S.serieKeuze === id && !$('#venster').hidden) $('#venster-inhoud').innerHTML = `<h4>Dat lukte niet</h4><p class="note">TVmaze is even niet bereikbaar. Probeer het zo opnieuw.</p>`;
+  }
+}
+function bewaarSerie() {
+  const x = S.nieuweSerie, wie = S.serieWie === SAMEN ? SAMEN : ik();
+  if (!x) return;
+  if (wikiMetBron(x.show.id, 'serie').some(t => t.wie === wie)) return melding(`Staat al bij ${wie === SAMEN ? 'Samen' : 'Mij'}.`);
+  const id = 't' + nieuwId(), delen = x.show.seizoenen.map(z => Object.assign(deelUitSerie(id, x.show.id, z), { gezien: 0 }));
+  sluitSheet();
+  S.filmWie = S.serieWie; S.sub = null; S.zoek = null;
+  D().delen.push(...delen);
+  bewaar('titels', [{ id, soort: 'serie', naam: x.naam, plaatje: x.plaatje, status: '', rating: '', bronId: x.show.id, jaar: x.jaar, wie, toegevoegd: Date.now(), gewijzigd: Date.now() }]);
+  if (delen.length) bel('bewaar', 'delen', delen);
+  openTitel(id);
+  melding(`${x.naam} toegevoegd.`);
+}
+/** Plaatje kiezen: de posters van TVmaze, of een eigen link. */
+async function openSeriePlaatjes(id) {
+  const t = titel(id);
+  S.plaatjeVoor = id;
+  openSheet(`<h4>Plaatje kiezen</h4>
+    ${t.bronId ? `<div class="posters" id="plaatjes">${'<span class="skelet"></span>'.repeat(3)}</div>` : ''}
+    <div class="group">${navRij('plaatje-link', 'plaatje', 'Eigen link plakken', id)}</div>`);
+  if (!t.bronId) return;
+  try {
+    const xs = (await tvmaze(`/shows/${Number(t.bronId)}/images`)).filter(x => x.type === 'poster').map(x => (x.resolutions.medium || x.resolutions.original).url);
+    if (S.plaatjeVoor !== id || !$('#plaatjes')) return;
+    if (!xs.length) { $('#plaatjes').outerHTML = '<p class="note">Geen posters gevonden op TVmaze.</p>'; return; }
+    $('#plaatjes').innerHTML = xs.slice(0, 12).map((url, k) => `<button type="button" class="p${url === t.plaatje ? ' gekozen' : ''}" data-act="plaatje-zet" data-url="${esc(url)}" aria-pressed="${url === t.plaatje}" aria-label="Poster ${k + 1}">
+      <img class="poster" src="${esc(url)}" alt="" loading="lazy" referrerpolicy="no-referrer"><span class="gekozen-vink">${ico('vinkje')}</span></button>`).join('');
+  } catch (e) {
+    if ($('#plaatjes')) $('#plaatjes').outerHTML = '<p class="note">TVmaze is even niet bereikbaar. Probeer het zo opnieuw.</p>';
+  }
+}
 
 /* ================= AniList ================= */
 const MEDIA = 'id title{romaji english} format episodes status startDate{year month day} nextAiringEpisode{episode} coverImage{large medium} duration';
@@ -1596,8 +1770,8 @@ function bewaarReeks(titelId) {
   const t = { id, soort: 'anime', naam, plaatje, status: '', rating: '', toegevoegd: Date.now(), gewijzigd: Date.now() };
   sluitSheet();
   D().delen.push(...delen);
-  bel('bewaar', 'delen', delen);
   bewaar('titels', [t]);
+  bel('bewaar', 'delen', delen);   // na de titel: het loket weigert delen zonder titel
   S.sub = null;
   openTitel(id);
   melding(`${naam} toegevoegd.`);
@@ -1630,13 +1804,14 @@ async function openPlaatjes(id) {
 const soortKeuze = () => `<div class="lbl"><span>Soort</span><div class="keuzepil in-venster" id="zf-soort" role="group" aria-label="Soort">${[['seizoen', 'Seizoen'], ['extra', 'Film']].map(([id, n]) => `<button type="button"${S.zelfSoort === id ? ' class="gekozen"' : ''} aria-pressed="${S.zelfSoort === id}" data-act="zf-soort" data-id="${id}">${n}</button>`).join('')}</div></div>`;
 function openZelf() {
   const doel = S.zoekDoel && titel(S.zoekDoel);
-  S.zelfSoort = 'seizoen';
+  const serie = doel ? doel.soort === 'serie' : S.tab === 'series';
+  S.zelfSoort = 'seizoen'; S.serieWie = filmWie();
   $('#venster .sheet').classList.remove('vast');
   $('#venster-inhoud').innerHTML = `<h4>Zelf toevoegen</h4>
     <label class="lbl"><span>Naam</span><input class="field" id="zf-naam" value="${esc(doel ? '' : S.zoekQ || '')}" autocomplete="off" placeholder="${doel ? 'Bijvoorbeeld Seizoen 2' : ''}"></label>
-    ${doel ? soortKeuze()
-      : `<label class="lbl"><span>Plaatje (link, mag leeg)</span><input class="field" id="zf-plaatje" type="url" autocomplete="off" placeholder="https://"></label>`}
-    <label class="lbl"><span>Afleveringen</span><input class="field" id="zf-afl" type="number" inputmode="numeric" min="0" value="${doel ? '' : 12}"></label>
+    ${doel ? (serie ? '' : soortKeuze())
+      : `<label class="lbl"><span>Plaatje (link, mag leeg)</span><input class="field" id="zf-plaatje" type="url" autocomplete="off" placeholder="https://"></label>${serie ? serieWieKeuze() : ''}`}
+    <label class="lbl"><span>${serie && !doel ? 'Afleveringen van seizoen 1' : 'Afleveringen'}</span><input class="field" id="zf-afl" type="number" inputmode="numeric" min="0" value="${doel ? '' : 12}"></label>
     <div class="acts"><button type="button" class="btn wide" data-act="zelf-bewaar">Toevoegen</button></div>`;
   $('#zf-naam').focus();
 }
@@ -1646,18 +1821,19 @@ function bewaarZelf() {
   if (!doel && !naam) return melding('Vul een naam in.');
   if (doel) {
     const pos = Math.max(0, ...delenVan(doel.id).map(d => getal(d.positie))) + 1;
-    const d = { id: 'd' + nieuwId(), titelId: doel.id, soort: S.zelfSoort, positie: pos, naam, bronId: '', formaat: S.zelfSoort === 'extra' ? 'MOVIE' : 'TV', jaar: '', afleveringen: afl || 1, uitgezonden: '', gezien: 0, bronStatus: '', alt: '', gecheckt: '' };
+    const d = { id: 'd' + nieuwId(), titelId: doel.id, soort: S.zelfSoort, positie: pos, naam, bronId: '', formaat: doel.soort === 'serie' ? 'SERIE' : S.zelfSoort === 'extra' ? 'MOVIE' : 'TV', jaar: '', afleveringen: afl || 1, uitgezonden: '', gezien: 0, bronStatus: '', alt: '', gecheckt: '' };
     sluitSheet();
     bewaar('delen', [d]);
     bewaar('titels', [{ id: doel.id, gewijzigd: Date.now() }]);
     return melding(`${naam || 'Seizoen'} toegevoegd.`);
   }
-  const id = 't' + nieuwId();
-  const d = { id: 'd' + nieuwId(), titelId: id, soort: 'seizoen', positie: 1, naam: '', bronId: '', formaat: 'TV', jaar: '', afleveringen: afl, uitgezonden: '', gezien: 0, bronStatus: '', alt: '', gecheckt: '' };
+  const id = 't' + nieuwId(), serie = S.tab === 'series';
+  const d = { id: 'd' + nieuwId(), titelId: id, soort: 'seizoen', positie: 1, naam: '', bronId: '', formaat: serie ? 'SERIE' : 'TV', jaar: '', afleveringen: afl, uitgezonden: '', gezien: 0, bronStatus: '', alt: '', gecheckt: '' };
   sluitSheet();
   D().delen.push(d);
-  bel('bewaar', 'delen', [d]);
-  bewaar('titels', [{ id, soort: 'anime', naam, plaatje: ($('#zf-plaatje') || {}).value || '', status: '', rating: '', toegevoegd: Date.now(), gewijzigd: Date.now() }]);
+  if (serie) S.filmWie = S.serieWie;
+  bewaar('titels', [Object.assign({ id, soort: serie ? 'serie' : 'anime', naam, plaatje: ($('#zf-plaatje') || {}).value || '', status: '', rating: '', toegevoegd: Date.now(), gewijzigd: Date.now() }, serie ? { wie: S.serieWie === SAMEN ? SAMEN : ik() } : {})]);
+  bel('bewaar', 'delen', [d]);   // na de titel: het loket weigert delen zonder titel
   S.sub = null;
   openTitel(id);
   melding(`${naam} toegevoegd.`);
@@ -1687,7 +1863,7 @@ function openDeelWijzig(id) {
   S.wijzigDeel = id; S.zelfSoort = d.soort === 'extra' ? 'extra' : 'seizoen';
   openSheet(`<h4>Wijzigen</h4>
     <label class="lbl"><span>Naam</span><input class="field" id="dw-naam" value="${esc(d.naam)}" autocomplete="off" placeholder="${esc(deelNaam(Object.assign({}, d, { naam: '' }), seizoenenVan(d.titelId).indexOf(d)))}"></label>
-    ${soortKeuze()}
+    ${d.formaat === 'SERIE' ? '' : soortKeuze()}
     <label class="lbl"><span>Afleveringen</span><input class="field" id="dw-afl" type="number" inputmode="numeric" min="0" value="${esc(d.afleveringen || beschikbaar(d) || '')}"></label>
     <div class="acts"><button type="button" class="btn wide" data-act="deel-bewaar">Opslaan</button></div>`);
 }
@@ -1695,7 +1871,7 @@ function openDeelWijzig(id) {
 
 /* ---------- Navigatie ---------- */
 function openTitel(id) {
-  S.tab = 'anime'; S.titelOpen = id; S.swipeOpen = null;
+  S.tab = Object.keys(SOORTEN).find(k => SOORTEN[k] === soortVan(titel(id))); S.titelOpen = id; S.swipeOpen = null;
   teken();
   $('#scroller').scrollTop = 0;
 }
@@ -1725,18 +1901,18 @@ const ACTIES = {
     if (statusVan(titel(d.titelId)) === status) melding(`Afl. ${n} gezien.`, 'Ongedaan maken', () => bewaarDelen(d.titelId, [{ id, gezien: oud }]));
   },
   sluit: sluitSheet,
-  'toevoeg-open': () => S.tab === 'anime' ? openZoeken() : S.tab === 'boeken' ? openBoekZoeken() : openGameZoeken(),
+  'toevoeg-open': () => S.tab === 'anime' ? openZoeken() : S.tab === 'series' ? openSerieZoeken() : S.tab === 'boeken' ? openBoekZoeken() : openGameZoeken(),
   'titel-open': (b, id) => { S.titelOpen = id; S.swipeOpen = null; teken(); $('#scroller').scrollTop = 0; },
   'vondst-toevoeg': (b, id) => voegVondstToe(Number(id)),
   'vondst-negeer': (b, id) => negeerVondst(Number(id)),
   'vondst-alles-negeer': () => negeerVondst(vondstenNu().map(v => v.m.id)),
   'titel-naam': async (b, id) => { sluitVeeg(); const t = titel(id); const n = await vraagTekst('Naam wijzigen', t.naam); if (n) bewaar('titels', [{ id, naam: n }]); },
-  'plaatje-kies': (b, id) => openPlaatjes(id),
+  'plaatje-kies': (b, id) => titel(id).soort === 'serie' ? openSeriePlaatjes(id) : openPlaatjes(id),
   'plaatje-zet': b => { const id = S.plaatjeVoor; sluitSheet(); bewaar('titels', [{ id, plaatje: b.dataset.url }]); melding('Plaatje gewijzigd.'); },
   'plaatje-link': async (b, id) => { const t = titel(id); const n = await vraagTekst('Link naar plaatje', t.plaatje, 'https://'); if (n === null) return; sluitSheet(); bewaar('titels', [{ id, plaatje: n }]); },
   'titel-weg': async (b, id) => {
     sluitVeeg(); const t = titel(id);
-    if (!(await bevestig(t.wie === SAMEN ? `${t.naam} verwijderen? Hij staat bij Samen en gaat bij jullie allebei weg.` : t.soort !== 'anime' ? `${t.naam} verwijderen?` : `${t.naam} verwijderen? Ook alles wat je hebt afgevinkt is dan weg.`))) return;
+    if (!(await bevestig(t.wie === SAMEN ? `${t.naam} verwijderen? Hij staat bij Samen en gaat bij jullie allebei weg.` : !soortVan(t).afl ? `${t.naam} verwijderen?` : `${t.naam} verwijderen? Ook alles wat je hebt afgevinkt is dan weg.`))) return;
     const ids = delenVan(id).map(d => d.id);
     S.titelOpen = null;
     if (D().cijfers) D().cijfers = D().cijfers.filter(c => c.titelId !== id);   // het loket ruimt ze ook op
@@ -1785,7 +1961,7 @@ const ACTIES = {
     const n = Math.min(beschikbaar(d), Math.max(0, getal(d.gezien) + Number(b.dataset.stap)));
     bewaarDelen(d.titelId, [{ id, gezien: n }]);
   },
-  'deel-toevoegen': (b, id) => openZoeken(id),
+  'deel-toevoegen': (b, id) => { if (titel(id).soort !== 'serie') return openZoeken(id); openSheet(''); S.zoekDoel = id; openZelf(); },
   'deel-wijzig': (b, id) => { sluitVeeg(); openDeelWijzig(id); },
   'deel-bewaar': () => {
     const d = D().delen.find(x => x.id === S.wijzigDeel);
@@ -1801,6 +1977,9 @@ const ACTIES = {
   'kies-media': (b, id) => kiesMedia(Number(id)),
   'reeks-vink': b => { const aan = b.classList.toggle('on'); b.setAttribute('aria-pressed', aan); },
   'reeks-bewaar': (b, id) => bewaarReeks(id || null),
+  'serie-kies': (b, id) => kiesSerie(id),
+  'serie-wie': (b, id) => { S.serieWie = id; zetGekozen(b); },
+  'serie-bewaar': bewaarSerie,
   'zelf-open': openZelf,
   'zelf-bewaar': bewaarZelf,
   'zf-soort': (b, id) => { S.zelfSoort = id; $$('#zf-soort button').forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); }); },
@@ -1882,7 +2061,7 @@ const ACTIES = {
   },
   'film-verplaats': (b, id) => {
     const t = titel(id), oud = t.wie, wie = oud === SAMEN ? ik() : SAMEN, naar = wie === SAMEN ? 'Samen' : 'Mij';
-    if (t.bronId && wikiMetBron(t.bronId, 'film').some(x => x.id !== id && x.wie === wie)) return melding(`${t.naam} staat al bij ${naar}.`);
+    if (t.bronId && wikiMetBron(t.bronId, t.soort).some(x => x.id !== id && x.wie === wie)) return melding(`${t.naam} staat al bij ${naar}.`);
     const zet = w => { S.filmWie = w === SAMEN ? SAMEN : 'mij'; bewaar('titels', [{ id, wie: w }]); };
     zet(wie);
     melding(`${t.naam} staat nu bij ${naar}.`, 'Ongedaan maken', () => zet(oud));
@@ -1916,7 +2095,7 @@ document.addEventListener('click', e => {
   const f = ACTIES[b.dataset.act];
   if (f) { e.preventDefault(); f(b, b.dataset.id); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'al-zoek') zoekInvoer(e.target.value); if (e.target.id === 'gm-zoek') zoekGameInvoer(e.target.value); if (e.target.id === 'lz-zoek') { S.zoek = e.target.value; tekenTreffers(); } if (e.target.id === 'bk-zoek') zoekBoekInvoer(e.target.value); });
+document.addEventListener('input', e => { if (e.target.id === 'al-zoek') zoekInvoer(e.target.value); if (e.target.id === 'sr-zoek') zoekSerieInvoer(e.target.value); if (e.target.id === 'gm-zoek') zoekGameInvoer(e.target.value); if (e.target.id === 'lz-zoek') { S.zoek = e.target.value; tekenTreffers(); } if (e.target.id === 'bk-zoek') zoekBoekInvoer(e.target.value); });
 document.addEventListener('change', e => {
   const id = e.target.dataset && e.target.dataset.aflInvoer;
   if (!id) return;
