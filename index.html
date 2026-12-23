@@ -53,6 +53,9 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
   if (!API_URL) return; // geen loket: previewmodus
   window.API_MODUS = true;
   const KEY = 'kollectie-code';
+  /** De bewaarde stand van deze telefoon weg: een andere code kan een andere persoon zijn. */
+  const wisStand = () => ['kollectie-stand', 'kollectie-anilist-2', 'kollectie-uit'].forEach(k => localStorage.removeItem(k));
+  window.uitloggen = () => { try { wisStand(); localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
   const code = () => { try { return localStorage.getItem(KEY) || ''; } catch (e) { return ''; } };
   function vraagCode(melding) {
     if (document.getElementById('code-scherm')) return;
@@ -71,8 +74,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       w.querySelector('form').addEventListener('submit', e => {
         e.preventDefault(); e.stopPropagation();
         const v = inp.value.trim(); if (!v) return;
-        // Een andere code kan een andere persoon zijn: eerst de bewaarde stand weg
-        try { ['kollectie-stand', 'kollectie-anilist-2', 'kollectie-uit'].forEach(k => localStorage.removeItem(k)); localStorage.setItem(KEY, v); } catch (err) {}
+        try { wisStand(); localStorage.setItem(KEY, v); } catch (err) {}
         location.reload();
       }, true);
       inp.focus();
@@ -221,6 +223,7 @@ document.querySelector('meta[name=theme-color]').content = getComputedStyle(docu
 
 /* ---------- Iconen: één plek, eigen set (Kage Syztem, hoofdstuk 7) ---------- */
 const ICONEN = {
+  'greep': '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="4" y="6" width="16" height="2.4" rx="1.2"/><rect x="4" y="10.8" width="16" height="2.4" rx="1.2"/><rect x="4" y="15.6" width="16" height="2.4" rx="1.2"/></svg>',
   'tv': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8.2 2.8L12 6.4l3.8-3.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><rect x="2.5" y="7" width="19" height="14" rx="4.5"/></svg>',
   'schuifjes': '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="6" width="18" height="2.6" rx="1.3"/><circle cx="15.5" cy="7.3" r="3.3"/><rect x="3" y="15.4" width="18" height="2.6" rx="1.3"/><circle cx="8.5" cy="16.7" r="3.3"/></svg>',
   'pijl-links': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
@@ -322,9 +325,9 @@ function onthoudLokaal(s) { if (!window.API_MODUS) return; try { localStorage.se
 function leesLokaal() { if (!window.API_MODUS) return null; try { return JSON.parse(localStorage.getItem(LOKAAL)); } catch (e) { return null; } }
 function tekenSkelet() { $('#main').innerHTML = [3, 2].map(n => `<h3 class="cat"><span class="skelet skelet-kop"></span></h3><div class="items">${SKELET_RIJ.repeat(n)}</div>`).join(''); }
 function laad() {
-  if (!S.data) { const l = leesLokaal(); if (l) { S.data = l; wissel(S.tab); } else tekenSkelet(); }
+  if (!S.data) { const l = leesLokaal(); if (l) { S.data = l; wissel(ingangenAan()[0]); } else tekenSkelet(); }
   LOKET('getState')
-    .then(s => { const eerste = !S.data, anders = !eerste && JSON.stringify(s) !== JSON.stringify(S.data); S.data = s; onthoudLokaal(s); if (eerste) wissel(S.tab); else if (!bezig && anders) teken(); zetStatusOm(); haalBron(); })
+    .then(s => { const eerste = !S.data, anders = !eerste && JSON.stringify(s) !== JSON.stringify(S.data); S.data = s; onthoudLokaal(s); if (eerste) wissel(ingangenAan()[0]); else if (!bezig && anders) teken(); zetStatusOm(); haalBron(); })
     .catch(e => { if (!S.data) $('#main').innerHTML = `<div class="empty"><strong>Laden lukte niet</strong>${esc(e.message)}. Herlaad de pagina.</div>`; });
 }
 /** Eén voor één naar het loket: een deel of cijfer mag pas als de titel er staat. */
@@ -419,7 +422,7 @@ const VIEWS = {
 /** Het schermmenu onder de titel (titel-schakelaar). */
 function zetMenu(tab) {
   const knop = (id, icoon, naam, aantal) => `<button type="button" role="menuitem" data-act="tab" data-tab="${id}"${tab === id ? ' aria-current="page"' : ''}>${ico(icoon)}${naam}<span class="n">${aantal}</span></button>`;
-  $('#schermmenu').innerHTML = Object.entries(SOORTEN).map(([id, s]) => knop(id, s.icoon, s.naam, D() ? D().titels.filter(t => t.soort === s.soort).length : '')).join('') + '<hr>' + knop('instellingen', 'schuifjes', 'Instellingen', '');
+  $('#schermmenu').innerHTML = ingangenAan().map(id => { const s = SOORTEN[id]; return knop(id, s.icoon, s.naam, D().titels.filter(t => t.soort === s.soort).length); }).join('') + '<hr>' + knop('instellingen', 'schuifjes', 'Instellingen', '');
 }
 function wissel(tab) {
   S.tab = tab;
@@ -434,6 +437,7 @@ function teken() {
   if (!S.data) return;
   if (S.slepen) { S.uitgesteld = true; return; }
   if (S.titelOpen && !titel(S.titelOpen)) S.titelOpen = null;
+  if (SOORTEN[S.tab] && !ingangAan(S.tab)) Object.assign(S, { tab: ingangenAan()[0], titelOpen: null, sub: null, zoek: null });   // op een ander toestel uitgezet
   zetMenu(S.tab);
   if (S.titelOpen && titel(S.titelOpen).soort === 'anime') tekenTitel();
   else if (S.titelOpen) tekenDetail();
@@ -513,6 +517,12 @@ const SOORTEN = {
   films:  { soort: 'film', naam: 'Films', icoon: 'film', een: 'Film', jouw: 'je films', geen: 'Nog geen films', groepKop: 'Gezien in', zonder: 'Jaar onbekend',
     status: { towatch: 'Wil ik zien', watching: 'Nu kijken', finished: 'Gezien', [GESTOPT]: 'Gestopt' } }
 };
+/* Welke ingangen je ziet en in welke volgorde: per persoon, in de instellingen 'ingangen' (volgorde) en 'ingangenUit'.
+   Uitzetten verbergt alleen; de titels blijven staan. De eerste die aan staat is het startscherm. */
+const lijstInstelling = id => String(((D().instellingen || []).find(x => x.id === id) || {}).waarde || '').split(',').filter(x => SOORTEN[x]);
+const ingangen = () => [...new Set(lijstInstelling('ingangen').concat(Object.keys(SOORTEN)))];
+const ingangenAan = () => { const uit = lijstInstelling('ingangenUit'), aan = ingangen().filter(x => !uit.includes(x)); return aan.length ? aan : ingangen(); };
+const ingangAan = id => ingangenAan().includes(id);
 const soortVan = t => Object.values(SOORTEN).find(s => s.soort === t.soort) || SOORTEN.anime;
 const naamStatus = t => soortVan(t).status[statusVan(t)];
 const animeTitels = () => D().titels.filter(t => t.soort === 'anime');
@@ -1202,15 +1212,38 @@ async function openBoekPlaatjes(id) {
 }
 
 /* ---------- Instellingen ---------- */
+/** Subpagina's van Instellingen (S.sub). Met 'bij' staat de rij er alleen als die ingang aan staat. */
+const INST = {
+  ingangen: { titel: 'Ingangen', icoon: 'vakjes', teken: instIngangen },
+  taal: { titel: 'Anime-namen', icoon: 'tv', bij: 'anime', teken: instTaal },
+  platforms: { titel: 'Platforms', icoon: 'controller', bij: 'games', teken: instPlatforms }
+};
+const instToon = id => !INST[id].bij || ingangAan(INST[id].bij);
 function tekenInst() {
+  if (S.sub && instToon(S.sub)) { zetKop(INST[S.sub].titel, 'Instellingen'); $('#main').innerHTML = INST[S.sub].teken(); return; }
+  S.sub = null;
   zetKop('Instellingen');
-  $('#main').innerHTML = `<h3 class="cat">Namen bij toevoegen</h3>
-    <div class="keuzepil" role="group" aria-label="Namen bij toevoegen">${[['engels', 'Engels'], ['romaji', 'Japans (romaji)']].map(([id, n]) => `<button type="button"${taal() === id ? ' class="gekozen"' : ''} aria-pressed="${taal() === id}" data-act="taal" data-id="${id}">${n}</button>`).join('')}</div>
-    <h3 class="cat">Platforms</h3>
+  $('#main').innerHTML = `<div class="group">${Object.keys(INST).filter(instToon).map(id =>
+      `<button type="button" class="nav-row" data-act="sub-open" data-id="${id}"><span class="ico" style="--c:var(--primary)">${ico(INST[id].icoon, 'aria-hidden="true"')}</span><span class="lbltxt">${INST[id].titel}</span><span></span><span class="chev2"></span></button>`).join('')}</div>
+    <div class="group">${actieRij('uitloggen', '', 'Uitloggen', true)}</div>
+    ${ik() ? `<p class="note">Ingelogd als ${esc(wieNaam(ik()))}.</p>` : ''}`;
+}
+function instIngangen() {
+  return `<h3 class="cat">Volgorde</h3>
+    <div class="items" data-sorteer="ingangen">${ingangen().map(id => { const aan = ingangAan(id), naam = SOORTEN[id].naam;
+      return `<div class="item${aan ? ' on' : ''}" data-sid="${id}"><div class="check greeprij"><button type="button" class="greeprij-hoofd" data-act="ingang-zet" data-id="${id}" aria-pressed="${aan}"><span class="vinkknop">${PLUS_RONDJE()}</span><span class="pname">${naam}</span></button><span class="greep" aria-label="${naam} verslepen">${ico('greep', 'aria-hidden="true"')}</span></div></div>`; }).join('')}</div>
+    <p class="note">De bovenste die aan staat is je startscherm. Wat je uitzet, blijft bewaard. Dit geldt alleen voor jou.</p>`;
+}
+function instTaal() {
+  return `<div class="keuzepil" role="group" aria-label="Anime-namen">${[['engels', 'Engels'], ['romaji', 'Japans (romaji)']].map(([id, n]) => `<button type="button"${taal() === id ? ' class="gekozen"' : ''} aria-pressed="${taal() === id}" data-act="taal" data-id="${id}">${n}</button>`).join('')}</div>
+    <p class="note">Geldt voor anime die je vanaf nu toevoegt.</p>`;
+}
+function instPlatforms() {
+  return `<h3 class="cat">Je platforms</h3>
     <div class="items">${allePlatforms().map(p => { const n = gamesOp(p).length;
-      return veegRij('pf-' + esc(p), [['wijzig', 'platform-naam', esc(p), `${p} hernoemen`], ['weg', 'platform-weg', esc(p), `${p} weghalen`]],
-        `<div class="check zonder-voor"><span class="pname">${esc(p)}</span>${n ? `<span class="getal">${n}</span>` : ''}</div>`); }).join('')}
-      ${actieRij('platform-nieuw', '', 'Platform toevoegen')}</div>`;
+    return veegRij('pf-' + esc(p), [['wijzig', 'platform-naam', esc(p), `${p} hernoemen`], ['weg', 'platform-weg', esc(p), `${p} weghalen`]],
+      `<div class="check zonder-voor"><span class="pname">${esc(p)}</span>${n ? `<span class="getal">${n}</span>` : ''}</div>`); }).join('')}
+    ${actieRij('platform-nieuw', '', 'Platform toevoegen')}</div>`;
 }
 
 /* ---------- Verse AniList-gegevens ----------
@@ -1235,6 +1268,7 @@ async function allePaginas(query, vars, pak) {
   return uit;
 }
 async function haalBron() {
+  if (!ingangAan('anime')) return;
   const delen = bronDelen();
   const sleutel = [...new Set(delen.map(d => Number(d.bronId)))].sort((a, b) => a - b).join(',');
   const k = S.bron;
@@ -1770,6 +1804,17 @@ const ACTIES = {
   'zelf-open': openZelf,
   'zelf-bewaar': bewaarZelf,
   'zf-soort': (b, id) => { S.zelfSoort = id; $$('#zf-soort button').forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); }); },
+  'ingang-zet': (b, id) => {
+    const aan = ingangenAan(), nieuw = aan.includes(id) ? aan.filter(x => x !== id) : aan.concat(id);
+    if (!nieuw.length) return melding('Laat minstens één ingang aan staan.');
+    bewaar('instellingen', [{ id: 'ingangenUit', waarde: ingangen().filter(x => !nieuw.includes(x)).join(',') }]);
+  },
+  uitloggen: async () => {
+    if (!(await bevestig('Uitloggen op dit toestel? Je hebt je code nodig om weer binnen te komen.', 'Uitloggen'))) return;
+    if (!window.uitloggen) return melding('In de preview is er geen code.');
+    await wachtrij;   // eerst alles opslaan wat nog onderweg is
+    window.uitloggen();
+  },
   taal: (b, id) => bewaar('instellingen', [{ id: 'taal', waarde: id }]),
   // Games en films
   'game-kies': (b, id) => {
@@ -1886,6 +1931,67 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Vegen naar links (Kage Syztem A5) ---------- */
+/* ---------- Slepen: volgorde van rijen aanpassen ---------- */
+let sleep = null;
+// Zelfde als in Kravschappen. Werkt voor elke lijst met data-sorteer: de ingangen
+document.addEventListener('pointerdown', e => {
+  const g = e.target.closest('.greep'); if (!g) return;
+  const el = g.closest('[data-sid]'), lijst = el && el.parentElement;
+  if (!lijst || !lijst.dataset.sorteer) return;
+  e.preventDefault(); e.stopPropagation();
+  const r = el.getBoundingClientRect();
+  const plek = document.createElement(el.tagName); plek.className = 'plek'; plek.style.height = r.height + 'px';
+  lijst.insertBefore(plek, el.nextSibling);
+  Object.assign(el.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px' });
+  el.classList.add('sleept');
+  sleep = { el, lijst, plek, dy: e.clientY - r.top, id: e.pointerId, y: e.clientY };
+  S.slepen = true;
+  try { g.setPointerCapture(e.pointerId); } catch (err) {}
+  sleepScroll();
+}, true);
+function sleepVolg(y) {
+  const { el, lijst, plek } = sleep;
+  el.style.top = (y - sleep.dy) + 'px';
+  const rest = [...lijst.children].filter(x => x !== el && x !== plek && x.dataset.sid);
+  const voor = rest.find(x => { const r = x.getBoundingClientRect(); return y < r.top + r.height / 2; });
+  // vaste regels zonder greep (zoals Overig) blijven onderaan
+  lijst.insertBefore(plek, voor || [...lijst.children].find(x => x !== el && x !== plek && !x.dataset.sid) || null);
+  let k = 0;
+  [...lijst.children].forEach(x => { if (x === el) return; const pos = x === plek ? el.querySelector('.pos') : x.querySelector('.pos'); if (pos) pos.textContent = ++k; });
+}
+document.addEventListener('pointermove', e => {
+  if (!sleep || e.pointerId !== sleep.id) return;
+  e.preventDefault();
+  sleep.y = e.clientY;
+  sleepVolg(e.clientY);
+});
+/** Scrolt automatisch mee als je bij de boven- of onderrand van het scherm sleept. */
+function sleepScroll() {
+  if (!sleep) return;
+  const venster = sleep.lijst.closest('.sheet');
+  const kop = venster ? venster.getBoundingClientRect().top : $('header.top').getBoundingClientRect().bottom;
+  const onder = venster ? venster.getBoundingClientRect().bottom : innerHeight;
+  const y = sleep.y;
+  const stap = y > onder - 120 ? 10 : y < kop + 40 ? -10 : 0;
+  if (stap) { (venster || $('#scroller')).scrollBy(0, stap); sleepVolg(y); }
+  requestAnimationFrame(sleepScroll);
+}
+function sleepKlaar(e) {
+  if (!sleep || e.pointerId !== sleep.id) return;
+  const { el, lijst, plek } = sleep;
+  sleep = null;
+  lijst.insertBefore(el, plek); plek.remove();
+  el.classList.remove('sleept'); el.style.top = el.style.left = el.style.width = '';
+  S.slepen = false;
+  klikOnderdrukken = true; setTimeout(() => { klikOnderdrukken = false; }, 60);
+  const ids = [...lijst.children].map(x => x.dataset.sid).filter(Boolean), uitgesteld = S.uitgesteld;
+  S.uitgesteld = false;
+  if (lijst.dataset.sorteer === 'ingangen' && ids.join() !== ingangen().join()) bewaar('instellingen', [{ id: 'ingangen', waarde: ids.join(',') }]);
+  else if (uitgesteld) teken();
+}
+document.addEventListener('pointerup', sleepKlaar);
+document.addEventListener('pointercancel', sleepKlaar);
+
 let veeg = null, klikOnderdrukken = false;
 const breedte = sw => [...$('.swipe-acties', sw).children].reduce((t, b) => t + b.offsetWidth, 0) || 72;
 function sluitVeeg() { if (!S.swipeOpen) return; S.swipeOpen = null; $$('.swipe.open').forEach(x => x.classList.remove('open')); }
