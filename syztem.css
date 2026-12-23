@@ -1,11 +1,11 @@
 /* =====================================================================
-   Kage Syztem · syztem.css · versie 1.7 (20 december 2026)
+   Kage Syztem · syztem.css · versie 1.8 (23 december 2026)
    ---------------------------------------------------------------------
    De blokkendoos voor al mijn apps: alle goedgekeurde onderdelen. Vormgeving afkomstig van Kravschappen.
    Regels, catalogus en werkwijze: ../SYZTEM.md. Alles bekijken: ../catalogus.html.
 
    Laden:  <html data-thema="naam" class="app-schil">
-           <link rel="stylesheet" href="…/1.7/syztem.css">
+           <link rel="stylesheet" href="…/1.8/syztem.css">
            <link rel="stylesheet" href="thema.css">
 
    Een app wijzigt dit bestand nooit en heeft geen eigen onderdelen. Iets nieuws nodig? Dan via de
@@ -564,3 +564,14 @@ body.preview header.top{padding-top:calc(var(--ruimte-6) + var(--ruimte-1) + env
 .getallen > .kleur.vol{background:var(--c,var(--primary));color:var(--op-kleur)}
 .getallen > .kleur.vol b{color:var(--op-kleur)}
 .getallen > .kleur.vol i,.getallen > .kleur.vol b small{color:color-mix(in srgb,var(--op-kleur) 75%,transparent)}
+
+/* =====================================================================
+   16. Toegevoegd in 1.8 (23 december 2026): plank
+   ===================================================================== */
+
+/* K-variant · Plank: posters naast elkaar op één rij die opzij schuift, tot aan de schermrand.
+   Voor een greep uit een lijst op een hoofdscherm; de laatste tegel (.poster.zonder met het aantal) opent alles.
+   Altijd even hoog, hoe lang de lijst ook is. Niet voor de volledige lijst (gebruik rijen of .posters). */
+.posters.plank{display:flex;gap:var(--ruimte-3);margin:0 calc(var(--rand) * -1);padding:0 var(--rand);overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding-left:var(--rand)}
+.posters.plank::-webkit-scrollbar{display:none}
+.posters.plank .p{flex:none;width:var(--poster-groot);scroll-snap-align:start}

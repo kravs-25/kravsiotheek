@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="syztem.css">  <!-- Kage Syztem 1.7: niet aanpassen in deze app -->
+<link rel="stylesheet" href="syztem.css">  <!-- Kage Syztem 1.8: niet aanpassen in deze app -->
 <link rel="stylesheet" href="thema.css">  <!-- Kravsiotheek: kleur = status -->
 </head>
 <body>
@@ -71,7 +71,8 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       w.querySelector('form').addEventListener('submit', e => {
         e.preventDefault(); e.stopPropagation();
         const v = inp.value.trim(); if (!v) return;
-        try { localStorage.setItem(KEY, v); } catch (err) {}
+        // Een andere code kan een andere persoon zijn: eerst de bewaarde stand weg
+        try { ['kollectie-stand', 'kollectie-anilist-2', 'kollectie-uit'].forEach(k => localStorage.removeItem(k)); localStorage.setItem(KEY, v); } catch (err) {}
         location.reload();
       }, true);
       inp.focus();
@@ -97,11 +98,14 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
 <script>
 /* ================= Previewmodus =================
    Zonder loket draait de app op voorbeelddata die alleen in deze browser wordt bewaard.
-   Zoeken op AniList werkt ook in de preview. */
+   Zoeken op AniList en Wikipedia werkt ook in de preview.
+   Je ziet wat de eerste persoon ziet; met ?wie=… achter het adres wat de ander ziet (demo.js). Zelfde regels als het loket (Code.gs). */
 (function () {
   if (window.LOKET) return;
-  const KEY = 'kollectie-preview-v3';
+  const KEY = 'kollectie-preview-v4';
   const CDN = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
+  const EXTRA = window.DEMO_SAMEN || { namen: { ik: 'Ik' }, titels: [], cijfers: [] };
+  const EERSTE = Object.keys(EXTRA.namen)[0], gevraagd = new URLSearchParams(location.search).get('wie'), IK = EXTRA.namen[gevraagd] ? gevraagd : EERSTE;
   function demo() {
     const nu = Date.now(), dag = 864e5;
     const T = [ // id, naam, plaatje, status, rating, dagen geleden gewijzigd
@@ -111,7 +115,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       ['t4', 'One Piece', 'bx21-ELSYx3yMPcKM.jpg', 'watching', 9, 3],
       ['t5', 'Jujutsu Kaisen', 'bx113415-LHBAeoZDIsnF.jpg', 'towatch', '', 5],
       ['t6', 'Spy x Family', 'bx140960-Kb6R5nYQfjmP.jpg', 'dropped', 6.5, 90],
-      ['t7', 'Tokyo Ghoul', 'b20605-k665mVkSug8D.jpg', 'finished', 7, 300]
+      ['t7', 'Tokyo Ghoul', 'b20605-k665mVkSug8D.jpg', 'finished', 7, 300],
+      ['t8', 'Kagurabachi', 'bx211496-zBucCHCPFFgy.png', 'towatch', '', 2],
+      ['t9', 'Sekiro: No Defeat', 'bx197620-COEsbB1otIdR.png', 'towatch', '', 4],
+      ['t10', 'Death Note', 'bx1535-kUgkcrfOrkUM.jpg', 'towatch', '', 6]
     ];
     const titels = T.map(([id, naam, img, status, rating, d]) => ({ id, soort: 'anime', naam, plaatje: CDN + img, status, rating, toegevoegd: nu - d * dag - 1e9, gewijzigd: nu - d * dag }));
     let n = 0;
@@ -137,7 +144,10 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       deel('t5', 'seizoen', '', 113415, 'TV', 2020, 24, 0),
       deel('t5', 'seizoen', 'Seizoen 2', 145064, 'TV', 2023, 23, 0),
       deel('t6', 'seizoen', '', 140960, 'TV', 2022, 12, 5),
-      deel('t7', 'seizoen', '', 20605, 'TV', 2014, 12, 12)
+      deel('t7', 'seizoen', '', 20605, 'TV', 2014, 12, 12),
+      deel('t8', 'seizoen', '', 211496, 'TV', 2027, '', 0, 'NOT_YET_RELEASED'),
+      deel('t9', 'seizoen', '', 197620, 'TV', 2027, '', 0, 'NOT_YET_RELEASED'),
+      deel('t10', 'seizoen', '', 1535, 'TV', 2006, 37, 0)
     ];
     const W = 'https://upload.wikimedia.org/wikipedia/en/';
     const G = [ // id, naam, plaatje, afloop, cijfer, platform, jaar, notitie
@@ -147,9 +157,13 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       ['g4', 'The Legend of Zelda: Tears of the Kingdom', W + 'f/fb/The_Legend_of_Zelda_Tears_of_the_Kingdom_cover.jpg', 'finished', 9.5, 'Switch', 2023, ''],
       ['g5', 'Hades', W + 'c/cc/Hades_cover_art.jpg', 'finished', 8.5, 'Switch', 2020, ''],
       ['g6', 'Hollow Knight', W + 'd/de/Hollow_Knight_2026_cover_art.jpg', 'dropped', 7, 'Switch', 2017, 'Mooi, maar te moeilijk voor mij.'],
+      ['g8', 'Hollow Knight: Silksong', W + '0/05/Silksong.jpg', 'watching', '', 'Switch', 2025, ''],
+      ['g9', 'Grand Theft Auto VI', W + '4/46/Grand_Theft_Auto_VI.png', 'towatch', '', 'PlayStation 5', 2026, '', 70042775],
+      ['g10', 'Fable', W + '3/3c/Fable_cover_art.png', 'towatch', '', 'Xbox Series', 2027, '', 64626154],
+      ['g11', 'The Witcher IV', W + '4/4c/The_Witcher_IV_logo.png', 'towatch', '', 'PlayStation 5', '', '', 78590975],
       ['g7', 'Starfield', 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Starfield_-_game_cover.png', 'dropped', '', 'Pc', 2023, '']
     ];
-    G.forEach(([id, naam, plaatje, status, rating, platform, jaar, notitie], k) => titels.push({ id, soort: 'game', naam, plaatje, status, rating, platform, jaar, notitie, bronId: '', toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
+    G.forEach(([id, naam, plaatje, status, rating, platform, jaar, notitie, bronId = ''], k) => titels.push({ id, soort: 'game', naam, plaatje, status, rating, platform, jaar, notitie, bronId, toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
     const OL = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`;
     const B = [ // id, naam, schrijver, isbn, status, cijfer, type, jaar, notitie
       ['b1', 'Atomic Habits', 'James Clear', '9780735211292', 'finished', 8.5, 'Zelfhulp', 2018, 'Kleine stappen, elke dag.'],
@@ -159,26 +173,38 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
       ['b5', 'The Subtle Art of Not Giving a F*ck', 'Mark Manson', '9780062457714', 'finished', 7, 'Zelfhulp', 2016, ''],
       ['b6', 'Ikigai', 'Héctor García, Francesc Miralles', '9780143130727', 'towatch', '', 'Zelfhulp', 2016, ''],
       ['b7', 'Project Hail Mary', 'Andy Weir', '9780593135204', 'towatch', '', 'Roman', 2021, ''],
-      ['b8', 'Sapiens', 'Yuval Noah Harari', '9780062316097', 'finished', 8, 'Geschiedenis', 2011, '']
+      ['b8', 'Sapiens', 'Yuval Noah Harari', '9780062316097', 'watching', '', 'Geschiedenis', 2011, ''],
+      ['b9', 'The Heretics', 'Joe Abercrombie', 'https://covers.openlibrary.org/b/id/15288851-M.jpg', 'towatch', '', 'Fantasy', 2027, '']
     ];
-    B.forEach(([id, naam, schrijver, isbn, status, rating, type, jaar, notitie], k) => titels.push({ id, soort: 'boek', naam, schrijver, plaatje: OL(isbn), status, rating, type, jaar, notitie, boekId: '', toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
-    return { titels, delen, instellingen: [{ id: 'taal', waarde: 'engels' }] };
+    B.forEach(([id, naam, schrijver, isbn, status, rating, type, jaar, notitie], k) => titels.push({ id, soort: 'boek', naam, schrijver, plaatje: /^http/.test(isbn) ? isbn : OL(isbn), status, rating, type, jaar, notitie, boekId: '', toegevoegd: nu - k * dag, gewijzigd: nu - k * dag }));
+    titels.forEach(t => { t.wie = EERSTE; });
+    return { titels: titels.concat(EXTRA.titels), delen, cijfers: EXTRA.cijfers, instellingen: [{ id: 'taal', waarde: 'engels' }] };
   }
   let db = null;
   try { db = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!db) db = demo();
   const opslaan = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) {} };
   const kopie = x => JSON.parse(JSON.stringify(x));
+  // Zoals het loket: alleen samen en van jezelf; instellingen per persoon (die van de ander met een voorvoegsel)
+  const voor = IK === EERSTE ? '' : IK + ':', ziet = t => !!t && (t.wie === 'samen' || t.wie === IK), vind = id => db.titels.find(t => t.id === id);
   const api = {
-    getState: () => kopie(db),
+    getState: () => kopie({ ik: IK, namen: EXTRA.namen, titels: db.titels.filter(ziet), delen: db.delen.filter(d => ziet(vind(d.titelId))), cijfers: db.cijfers.filter(c => ziet(vind(c.titelId))),
+      instellingen: db.instellingen.filter(i => voor ? i.id.startsWith(voor) : !i.id.includes(':')).map(i => ({ id: i.id.slice(voor.length), waarde: i.waarde })) }),
     bewaar: (t, rijen) => {
-      rijen.forEach(r => { const b = db[t].find(x => x.id === r.id); if (b) Object.assign(b, r); else db[t].push(Object.assign({}, r)); });
+      rijen.forEach(r => {
+        const x = Object.assign({}, r, t === 'instellingen' ? { id: voor + r.id } : {}), b = db[t].find(y => y.id === x.id);
+        if (b) Object.assign(b, x); else db[t].push(t === 'titels' ? Object.assign({ wie: IK }, x) : x);
+      });
       opslaan(); return api.getState();
     },
-    verwijder: (t, ids) => { db[t] = db[t].filter(x => !ids.includes(x.id)); opslaan(); return api.getState(); }
+    verwijder: (t, ids) => {
+      db[t] = db[t].filter(x => !ids.includes(x.id));
+      if (t === 'titels') { db.delen = db.delen.filter(d => !ids.includes(d.titelId)); db.cijfers = db.cijfers.filter(c => !ids.includes(c.titelId)); }
+      opslaan(); return api.getState();
+    }
   };
   window.PREVIEW = true;
-  window.previewReset = () => { try { localStorage.removeItem(KEY); } catch (e) {} location.reload(); };
+  window.previewReset = () => { try { localStorage.removeItem(KEY); localStorage.removeItem('kollectie-uit'); } catch (e) {} location.reload(); };
   window.LOKET = (actie, ...args) => new Promise((ok, fout) => setTimeout(() => { try { ok(api[actie](...kopie(args))); } catch (e) { fout(e); } }, 120));
   document.addEventListener('DOMContentLoaded', () => {
     const b = document.createElement('button');
@@ -210,6 +236,9 @@ const ICONEN = {
   'kruis': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   'controller': '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M7.2 5.5h9.6a5 5 0 0 1 4.9 4.1l1 5.6a3.3 3.3 0 0 1-5.8 2.7l-1.4-1.6H8.5l-1.4 1.6a3.3 3.3 0 0 1-5.8-2.7l1-5.6a5 5 0 0 1 4.9-4.1zM6.6 9v1.7H4.9v2.2h1.7v1.7h2.2v-1.7h1.7v-2.2H8.8V9zm9.9.2a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm-1.9 2.6a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6zm3.8 0a1.3 1.3 0 1 0 0 2.6 1.3 1.3 0 0 0 0-2.6z"/></svg>',
   'boek': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 2.5H18A1.5 1.5 0 0 1 19.5 4v12.5a1 1 0 0 1-1 1H6.8a1.25 1.25 0 0 0 0 2.5h11.7a1 1 0 0 1 0 2H6.8a3.3 3.3 0 0 1-3.3-3.3V5.5a3 3 0 0 1 3-3z"/></svg>',
+  'film': '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M6.5 3h11A3.5 3.5 0 0 1 21 6.5v11a3.5 3.5 0 0 1-3.5 3.5h-11A3.5 3.5 0 0 1 3 17.5v-11A3.5 3.5 0 0 1 6.5 3zM5.2 6.3v2.2h2V6.3zm0 4.6v2.2h2v-2.2zm0 4.6v2.2h2v-2.2zM16.8 6.3v2.2h2V6.3zm0 4.6v2.2h2v-2.2zm0 4.6v2.2h2v-2.2zM10 8.6v6.8l5-3.4z"/></svg>',
+  'persoon': '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.6" r="4.6"/><path d="M4 20a8 6.6 0 0 1 16 0 1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20z"/></svg>',
+  'personen': '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="8.6" cy="8.2" r="4"/><path d="M1.8 19.2a6.8 6 0 0 1 13.6 0 1.3 1.3 0 0 1-1.3 1.3h-11a1.3 1.3 0 0 1-1.3-1.3z"/><circle cx="17" cy="9.4" r="3.1"/><path d="M16.4 13.9a5.8 5.4 0 0 1 5.9 5.3 1.3 1.3 0 0 1-1.3 1.3h-3.9a8.6 8.6 0 0 0-.7-6.6z"/></svg>',
   'bladwijzer': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 2.5h10a2 2 0 0 1 2 2V21l-7-4.2L5 21V4.5a2 2 0 0 1 2-2z"/></svg>',
   'vonk': '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.3L20.5 10l-6.3 2.2L12 18.5l-2.2-6.3L3.5 10l6.3-1.7z"/><circle cx="19" cy="19" r="2.2"/></svg>',
   'ontkoppel': '<svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19zM7.4 10.7a1.3 1.3 0 0 0 0 2.6h9.2a1.3 1.3 0 0 0 0-2.6z"/></svg>',
@@ -224,7 +253,7 @@ document.querySelectorAll('svg[data-icoon]').forEach(el => {
 
 /* ---------- Vaste waarden ---------- */
 const STATUSSEN = [
-  { id: 'watching', naam: 'Nu te kijken' },
+  { id: 'watching', naam: 'Nu kijken' },
   { id: 'towatch',  naam: 'Wil ik zien' },
   { id: 'waiting',  naam: 'Wachten' },
   { id: 'finished', naam: 'Gezien' },
@@ -241,7 +270,7 @@ const NOG_BEZIG = ['RELEASING', 'NOT_YET_RELEASED', 'HIATUS'];
 const LANG_SEIZOEN = 100; // vanaf zoveel afleveringen een teller in plaats van rondjes
 
 /* ---------- Hulpjes ---------- */
-const S = { data: null, tab: 'anime', lijst: null, titelOpen: null, uitklap: {} };
+const S = { data: null, tab: 'anime', sub: null, zoek: null, titelOpen: null, uitklap: {} };
 let bezig = 0, teller = 0;
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -298,9 +327,13 @@ function laad() {
     .then(s => { const eerste = !S.data, anders = !eerste && JSON.stringify(s) !== JSON.stringify(S.data); S.data = s; onthoudLokaal(s); if (eerste) wissel(S.tab); else if (!bezig && anders) teken(); zetStatusOm(); haalBron(); })
     .catch(e => { if (!S.data) $('#main').innerHTML = `<div class="empty"><strong>Laden lukte niet</strong>${esc(e.message)}. Herlaad de pagina.</div>`; });
 }
+/** Eén voor één naar het loket: een deel of cijfer mag pas als de titel er staat. */
+let wachtrij = Promise.resolve();
 function bel(fn, ...args) {
   bezig++; teller++;
-  LOKET(fn, ...args)
+  const beurt = wachtrij.then(() => LOKET(fn, ...args));
+  wachtrij = beurt.catch(() => {});
+  beurt
     .then(s => { bezig--; if (!bezig) { S.data = s; onthoudLokaal(s); teken(); } })
     .catch(e => { bezig--; melding('Opslaan lukte niet (' + e.message + '). Gegevens worden opnieuw geladen.'); laad(); });
 }
@@ -316,6 +349,7 @@ function peil() {
 setInterval(peil, 15000);
 document.addEventListener('visibilitychange', peil);
 function bewaar(tabel, rijen) {
+  D()[tabel] = D()[tabel] || [];   // stand van vóór deze tabel
   rijen.forEach(r => {
     const b = D()[tabel].find(x => x.id === r.id);
     if (b) Object.assign(b, r); else D()[tabel].push(Object.assign({}, r));
@@ -330,15 +364,14 @@ function verwijder(tabel, ids) {
 }
 
 /* ---------- Status: berekend, alleen Gestopt kies je zelf ----------
-   Niets gezien: To watch. Iets gezien en er staat nog iets klaar: Watching.
+   Niets gezien: Wil ik zien. Iets gezien en er staat nog iets klaar: Nu kijken.
    Alles gezien wat er is en er komt nog iets: Waiting. Alles gezien en er komt niets meer: Finished.
    Films tellen mee voor "er komt nog iets"; voor "alles gezien" alleen bij een titel zonder seizoenen. */
 const GESTOPT = 'dropped';
 const isGestopt = t => t.status === GESTOPT;
 function statusVan(t) {
   if (isGestopt(t)) return GESTOPT;
-  if (t.soort === 'game') return 'finished';   // een game is altijd afgerond: Uitgespeeld of Gestopt
-  if (t.soort === 'boek') return t.status === 'towatch' ? 'towatch' : 'finished';   // Wil lezen, Gelezen (of Gestopt, hierboven)
+  if (t.soort !== 'anime') return t.status === 'towatch' || t.status === 'watching' ? t.status : 'finished';   // games, boeken en films: je kiest zelf
   const alle = delenVan(t.id), sz = seizoenenVan(t.id);
   if (!alle.some(d => getal(d.gezien) > 0)) return 'towatch';
   if ((sz.length ? sz : alle).some(d => getal(d.gezien) < beschikbaar(d))) return 'watching';
@@ -377,25 +410,22 @@ const stKleur = id => `var(--status-${STATUSSEN.some(s => s.id === id) ? id : 't
 
 /* ---------- Weergaven ---------- */
 const VIEWS = {
-  anime: { titel: 'Anime', teken: tekenAnime },
-  games: { titel: 'Games', teken: tekenGames, titels: false },
-  boeken: { titel: 'Boeken', teken: tekenBoeken, titels: false },
+  anime: { titel: 'Anime', teken: tekenIngang },
+  games: { titel: 'Games', teken: tekenIngang },
+  boeken: { titel: 'Boeken', teken: tekenIngang },
+  films: { titel: 'Films', teken: tekenIngang },
   instellingen: { titel: 'Instellingen', teken: tekenInst }
 };
 /** Het schermmenu onder de titel (titel-schakelaar). */
 function zetMenu(tab) {
-  const tel = soort => D() ? D().titels.filter(t => t.soort === soort).length : '', n = tel('anime'), ng = tel('game'), nb = tel('boek');
   const knop = (id, icoon, naam, aantal) => `<button type="button" role="menuitem" data-act="tab" data-tab="${id}"${tab === id ? ' aria-current="page"' : ''}>${ico(icoon)}${naam}<span class="n">${aantal}</span></button>`;
-  $('#schermmenu').innerHTML = knop('anime', 'tv', 'Anime', n) + knop('games', 'controller', 'Games', ng) + knop('boeken', 'boek', 'Boeken', nb) + '<hr>' + knop('instellingen', 'schuifjes', 'Instellingen', '');
+  $('#schermmenu').innerHTML = Object.entries(SOORTEN).map(([id, s]) => knop(id, s.icoon, s.naam, D() ? D().titels.filter(t => t.soort === s.soort).length : '')).join('') + '<hr>' + knop('instellingen', 'schuifjes', 'Instellingen', '');
 }
 function wissel(tab) {
   S.tab = tab;
   S.titelOpen = null;
-  S.lijst = null;
-  S.gameZoek = null;
-  S.gameLijst = null;
-  S.boekZoek = null;
-  S.boekLijst = null;
+  S.sub = null;
+  S.zoek = null;
   menuDicht();
   teken();
   $('#scroller').scrollTop = 0;
@@ -405,7 +435,8 @@ function teken() {
   if (S.slepen) { S.uitgesteld = true; return; }
   if (S.titelOpen && !titel(S.titelOpen)) S.titelOpen = null;
   zetMenu(S.tab);
-  if (S.titelOpen && VIEWS[S.tab].titels !== false) tekenTitel();
+  if (S.titelOpen && titel(S.titelOpen).soort === 'anime') tekenTitel();
+  else if (S.titelOpen) tekenDetail();
   else VIEWS[S.tab].teken();
 }
 /** Kop: op een hoofdscherm is de titel de schakelaar, op een subpagina staat er "‹ Terug" boven. */
@@ -430,8 +461,8 @@ function voortgang(t) {
   const d = sz[k];
   return { gezien: getal(d.gezien), tot: aflTotaal(d), seizoen: sz.length > 1 ? k + 1 : 0, lopend: nogBezig(d) && !getal((bron(d) || {}).episodes) && !getal(d.afleveringen) };
 }
-const heeftCijfer = t => t.rating !== '' && t.rating != null;
-const opCijfer = (a, b) => (heeftCijfer(b) - heeftCijfer(a)) || (getal(b.rating) - getal(a.rating)) || opNaam(a, b);
+const heeftCijfer = t => { const c = cijferVan(t); return c !== '' && c != null; };
+const opCijfer = (a, b) => (heeftCijfer(b) - heeftCijfer(a)) || (getal(cijferVan(b)) - getal(cijferVan(a))) || opNaam(a, b);
 const opRecent = (a, b) => getal(b.gewijzigd) - getal(a.gewijzigd);
 /** De volgende aflevering om te kijken: het eerste seizoen dat nog niet af is. */
 function volgende(t) {
@@ -469,106 +500,233 @@ function datumDelen(m) {
   return { groot: '?', klein: '' };
 }
 const veegTitel = (t, inhoud, klasse) => veegRij('t-' + t.id, [['wijzig', 'titel-naam', t.id, `${t.naam} hernoemen`], ['weg', 'titel-weg', t.id, `${t.naam} verwijderen`]], inhoud, klasse);
-/* Het Anime-scherm: de hoofdpagina toont wat nu speelt (Nieuw gevonden, Nu te kijken, Wachten).
-   Rechtsboven twee knoppen: ★ Collectie (verleden: Gezien en Gestopt, met filter) en 🔖 Wil ik zien (toekomst). */
-const LIJSTEN = {
-  collectie: { naam: 'Collectie', teken: tekenCollectie },
-  towatch:   { naam: 'Wil ik zien', teken: tekenWilZien },
-  nieuw:     { naam: 'Nieuw gevonden', teken: tekenNieuw }
+/* ---------- Vier ingangen, één opbouw ----------
+   Hoofdpagina: Nu (kijken, spelen, lezen), Wachten (alleen anime) en Wil ik … als plank (Syztem K).
+   Rechtsboven: ★ Collectie en zoeken. Subpagina's (S.sub): 'wil' (Komt eraan en Al uit), 'coll', 'groep' en 'nieuw' (anime). */
+const SOORTEN = {
+  anime:  { soort: 'anime', naam: 'Anime', icoon: 'tv', een: 'Anime', jouw: 'je anime', geen: 'Nog geen anime', groepKop: 'Status',
+    status: { towatch: 'Wil ik zien', watching: 'Nu kijken', waiting: 'Wachten', finished: 'Gezien', [GESTOPT]: 'Gestopt' } },
+  games:  { soort: 'game', naam: 'Games', icoon: 'controller', een: 'Game', jouw: 'je games', geen: 'Nog geen games', groepKop: 'Platforms', zonder: 'Zonder platform',
+    status: { towatch: 'Wil ik spelen', watching: 'Nu spelen', finished: 'Uitgespeeld', [GESTOPT]: 'Gestopt' } },
+  boeken: { soort: 'boek', naam: 'Boeken', icoon: 'boek', een: 'Boek', jouw: 'je boeken', geen: 'Nog geen boeken', groepKop: 'Types', zonder: 'Zonder type',
+    status: { towatch: 'Wil ik lezen', watching: 'Nu lezen', finished: 'Gelezen', [GESTOPT]: 'Gestopt' } },
+  films:  { soort: 'film', naam: 'Films', icoon: 'film', een: 'Film', jouw: 'je films', geen: 'Nog geen films', groepKop: 'Gezien in', zonder: 'Jaar onbekend',
+    status: { towatch: 'Wil ik zien', watching: 'Nu kijken', finished: 'Gezien', [GESTOPT]: 'Gestopt' } }
 };
-const lijstNaam = id => (LIJSTEN[id] || {}).naam || 'Anime';
+const soortVan = t => Object.values(SOORTEN).find(s => s.soort === t.soort) || SOORTEN.anime;
+const naamStatus = t => soortVan(t).status[statusVan(t)];
 const animeTitels = () => D().titels.filter(t => t.soort === 'anime');
-function tekenAnime() {
-  haalBron();
-  if (S.lijst && LIJSTEN[S.lijst]) {
-    const l = LIJSTEN[S.lijst];
-    zetKop(l.naam, lijstNaam(l.ouder));
-    $('#actieknop').hidden = S.lijst !== 'towatch';   // ook toevoegen vanaf Wil ik zien
-    $('#actieknop').setAttribute('aria-label', 'Anime toevoegen');
-    return l.teken();
-  }
-  zetKop('Anime');
-  $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Anime toevoegen');
-  $('#topextra').innerHTML = `<button type="button" class="round" data-act="lijst-open" data-id="collectie" aria-label="Collectie: gezien en gestopt">${ico('ster')}</button>
-    <button type="button" class="round" data-act="lijst-open" data-id="towatch" aria-label="Wil ik zien">${ico('bladwijzer')}</button>`;
-  const ts = animeTitels();
-  if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Nog niets in je lijst</strong>Tik onderin op + om een anime toe te voegen.</div>`; return; }
-  const van = s => ts.filter(t => statusVan(t) === s);
-  let h = '';
+const GROEP_ALLES = '*', GROEP_ZONDER = '-', PLANK_MAX = 8, NET_UIT_DAGEN = 60;
 
-  // Nieuw gevonden: één menurij, alleen als er iets is
-  const vs = vondstenNu();
-  if (vs.length) h += `<div class="group"><button type="button" class="nav-row" data-act="lijst-open" data-id="nieuw"><span class="ico">${ico('vonk')}</span><span class="lbltxt">Nieuw gevonden</span><span class="chip vol">${vs.length}</span><span class="chev2"></span></button></div>`;
-
-  // Nu te kijken: per serie de volgende aflevering, met het tikrondje (+1)
-  const bezig = van('watching').sort(opRecent);
-  if (bezig.length) {
-    h += `<h3 class="cat">${statusNaam('watching')}</h3><div class="items" style="--c:${stKleur('watching')}">`;
-    h += bezig.map(t => {
-      const v = volgende(t), vg = voortgang(t);
-      const label = v && v.meer ? deelNaam(v.d, v.k) : '';
-      const uit = v ? beschikbaar(v.d) : 0, eind = (vg && vg.tot) || uit, pr = n => Math.min(100, Math.round(n / eind * 100));
-      const balk = vg && eind ? `<span class="balk"><i class="uit" style="width:${pr(uit)}%"></i><i style="width:${pr(vg.gezien)}%"></i></span>
-        <span class="pmeta">${vg.gezien.toLocaleString('nl-NL')} van ${eind.toLocaleString('nl-NL')}</span>` : '';
-      const plus = v ? `<button type="button" class="vinkknop" data-act="plus-een" data-id="${v.d.id}" aria-label="Aflevering ${v.n} van ${esc(t.naam)} gezien">${PLUS_RONDJE()}</button>` : '';
-      return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}
-          <span>${label ? `<span class="pmeta">${esc(label)}</span>` : ''}<span class="pname">${esc(t.naam)}</span>${balk}</span>${plus}</div>`,
-        S.netGetikt === t.id ? 'on' : '');
-    }).join('');
-    h += '</div>';
-  }
-
-  // Wachten: wat er aankomt, eerstvolgende bovenaan (tijdlijn)
-  const wacht = van('waiting').map(t => ({ t, k: komtEraan(t) })).sort((a, b) => ((a.k || {}).sl || 1e13) - ((b.k || {}).sl || 1e13) || opCijfer(a.t, b.t));
-  if (wacht.length) {
-    h += `<h3 class="cat">${statusNaam('waiting')}</h3><div class="tijdlijn" style="--c:${stKleur('waiting')}">${wacht.map(({ t, k }) => {
-      const dt = (k && k.datum) || { groot: '?', klein: '' };
-      return `<div class="tl-rij"><div class="tl-datum${dt.exact ? '' : ' vaag'}"><b>${esc(dt.groot)}</b>${dt.klein ? `<i>${esc(dt.klein)}</i>` : ''}</div>
-        <div class="items"><button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}${rijTekst(t.naam, k && k.wat)}${dt.binnenkort ? '<span class="chip vol">deze week</span>' : ''}</span></button></div></div>`;
-    }).join('')}</div>`;
-  }
-  if (!h) h = `<div class="empty"><strong>Niets om nu te kijken</strong>Wat je gezien hebt staat onder de ster, wat je wilt zien onder de bladwijzer.</div>`;
-  $('#main').innerHTML = h;
+/* Films zijn van samen of van jezelf (kolom wie). Ieder geeft een eigen cijfer en notitie (tabel cijfers). */
+const SAMEN = 'samen';
+const ik = () => D().ik || '';
+const wieNaam = id => (D().namen || {})[id] || id;
+const filmWie = () => S.filmWie || SAMEN;
+const vanFilmWie = t => (t.wie === SAMEN) === (filmWie() === SAMEN);
+const cijfersVan = t => (D().cijfers || []).filter(c => c.titelId === t.id && (t.wie === SAMEN || c.wie === ik()));
+const mijnOordeel = t => t.soort === 'film' ? cijfersVan(t).find(c => c.wie === ik()) || {} : { cijfer: t.rating, notitie: t.notitie };
+/** Bewaar je eigen cijfer of notitie: bij een film in de tabel cijfers, anders bij de titel zelf. */
+function bewaarOordeel(t, velden) {
+  if (t.soort === 'film') return bewaar('cijfers', [Object.assign({ id: `${t.id}-${ik()}`, titelId: t.id, wie: ik() }, velden)]);
+  const v = { id: t.id };
+  if ('cijfer' in velden) v.rating = velden.cijfer;
+  if ('notitie' in velden) Object.assign(v, { notitie: velden.notitie, gewijzigd: Date.now() });
+  bewaar('titels', [v]);
 }
+/** Alle titels van een ingang; bij Films alleen die van samen of van jou, zoals gekozen. */
+const titelsVan = tab => D().titels.filter(t => t.soort === SOORTEN[tab].soort && (tab !== 'films' || vanFilmWie(t)));
+
+/* ---------- Is het al uit? ----------
+   Kolom uit: 2027-02-23, 2027-02 of 2027. Bij anime weet AniList het. Alleen een jaar of maand: pas uit als die voorbij is
+   (een boek al vanaf het begin: daar is vaak niets preciezer bekend). */
+function uitVanaf(t) {
+  const [j, m, d] = String(t.uit || t.jaar || '').split('-').map(Number), boek = t.soort === 'boek';
+  if (!j) return 0;
+  return (d ? new Date(j, m - 1, d) : m ? new Date(j, boek ? m - 1 : m, 1) : new Date(boek ? j : j + 1, 0, 1)).getTime();
+}
+function isUit(t) {
+  if (t.soort === 'anime') { const ds = delenVan(t.id); return !ds.length || !ds.every(d => bronStatus(d) === 'NOT_YET_RELEASED'); }
+  return t.uit ? uitVanaf(t) <= Date.now() : getal(t.jaar) <= new Date().getFullYear();
+}
+/** Sinds wanneer iets uit is, als dat minder dan twee maanden geleden is; anders 0. Zo staat het vooraan in de plank. */
+function netUit(t) {
+  let sinds = 0;
+  if (t.soort === 'anime') { const d = delenVan(t.id)[0], s = ((d && bron(d)) || {}).startDate || {}; if (s.day) sinds = new Date(s.year, s.month - 1, s.day).getTime(); }
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(t.uit || '')) sinds = uitVanaf(t);
+  const dagen = (Date.now() - sinds) / 864e5;
+  return dagen >= 0 && dagen < NET_UIT_DAGEN ? sinds : 0;
+}
+/** Wanneer iets komt: sorteersleutel, datum voor de tijdlijn en wat er komt. */
+function komst(t) {
+  if (t.soort === 'anime') return komtEraan(t) || { sl: 1e13, datum: { groot: '?', klein: '' } };
+  const [year, month, day] = String(t.uit || t.jaar || '').split('-').map(Number);
+  return { sl: uitVanaf(t) || 1e15, datum: datumDelen({ startDate: { year, month, day } }) };
+}
+const opKomst = (a, b) => komst(a).sl - komst(b).sl || opNaam(a, b);
+const datumTekst = t => { const d = komst(t).datum; return d.groot === '?' ? 'nog niet uit' : [d.groot, d.klein].filter(Boolean).join(' '); };
+/** Wil ik …: eerst wat net uit is, dan het eerste dat uitkomt, dan wat je het laatst hebt toegevoegd. */
+function wilVolgorde(ts) {
+  const komt = ts.filter(t => !isUit(t)).sort(opKomst), uit = ts.filter(isUit).sort((a, b) => netUit(b) - netUit(a) || getal(b.toegevoegd) - getal(a.toegevoegd));
+  return { komt, uit, kort: uit.filter(netUit).concat(komt.slice(0, 1), uit.filter(t => !netUit(t)), komt.slice(1)) };
+}
+
+/* ---------- Stukken die elke ingang gebruikt ---------- */
+const cijferVan = t => {
+  if (t.soort !== 'film') return t.rating;
+  const c = cijfersVan(t).map(x => x.cijfer).filter(x => x !== '' && x != null);
+  return c.length ? c.reduce((a, b) => a + getal(b), 0) / c.length : '';
+};
 /** Cijfer als chip in de kleur van de status; geen cijfer een grijs streepje. */
-const cijferChip = t => heeftCijfer(t)
-  ? `<span class="chip" style="--c:${stKleur(statusVan(t))}">${cijferTekst(t.rating)}</span>`
+const cijferChip = (t, c = cijferVan(t)) => c !== '' && c != null
+  ? `<span class="chip" style="--c:${stKleur(statusVan(t))}">${cijferTekst(c)}</span>`
   : `<span class="getal">–</span>`;
-/** ★ Collectie: alles waar je aan begonnen bent (Gezien, Loopt = Nu te kijken of Wachten, Gestopt), met een filter, vier getallen en één lijst op cijfer. */
-const COLL_FILTERS = [['alles', 'Alles'], ['gezien', 'Gezien'], ['loopt', 'Loopt'], ['gestopt', 'Gestopt']];
+/** Eén regel onder de naam: seizoenen, platform, schrijver of jaar. */
+function titelMeta(t) {
+  if (t.soort === 'game') return platformsVan(t).join(' · ');
+  if (t.soort === 'boek') return t.schrijver || '';
+  if (t.soort === 'film') return String(t.jaar || '');
+  const n = seizoenenVan(t.id).reduce((s, d) => s + aflTotaal(d), 0);
+  return n ? `${n} afl.` : '';
+}
+/** Bij een film van samen: ieders cijfer. */
+const cijfersTekst = t => t.wie === SAMEN ? cijfersVan(t).filter(c => c.cijfer !== '' && c.cijfer != null).map(c => `${wieNaam(c.wie)} ${cijferTekst(c.cijfer)}`).join(' · ') : '';
+const titelRij = (t, meta, rechts) => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, meta)}${rechts}</div>`);
+const tijdlijn = rijen => `<div class="tijdlijn" style="--c:${stKleur('waiting')}">${rijen.map(({ t, k, meta }) => `<div class="tl-rij"><div class="tl-datum${k.datum.exact ? '' : ' vaag'}"><b>${esc(k.datum.groot)}</b>${k.datum.klein ? `<i>${esc(k.datum.klein)}</i>` : ''}</div>
+    <div class="items"><button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}${rijTekst(t.naam, meta)}${k.datum.binnenkort ? '<span class="chip vol">deze week</span>' : ''}</span></button></div></div>`).join('')}</div>`;
+const wiePil = () => S.tab !== 'films' ? '' : `<div class="keuzepil" role="group" aria-label="Van wie">${[[SAMEN, 'Samen'], ['mij', 'Mij']].map(([id, n]) => `<button type="button"${id === filmWie() ? ' class="gekozen"' : ''} aria-pressed="${id === filmWie()}" data-act="film-wie" data-id="${id}">${n}</button>`).join('')}</div>`;
+function zetActieknop() { $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', `${SOORTEN[S.tab].een} toevoegen`); }
+const subNaam = () => S.sub === 'wil' ? SOORTEN[S.tab].status.towatch : S.sub === 'coll' ? 'Collectie' : S.sub === 'nieuw' ? 'Nieuw gevonden' : S.sub === 'groep' ? groepNaam(S.tab, S.groep) : SOORTEN[S.tab].naam;
+
+/* ---------- Hoofdpagina ---------- */
+function tekenIngang() {
+  if (S.tab === 'anime') haalBron(); else haalUit();
+  if (S.sub === 'nieuw') { zetKop('Nieuw gevonden', 'Anime'); return tekenNieuw(); }
+  if (S.sub === 'wil') return tekenWil();
+  if (S.sub === 'coll') return tekenCollectie();
+  if (S.sub === 'groep') return tekenGroep();
+  const s = SOORTEN[S.tab], zoekt = S.zoek != null;
+  zetKop(s.naam);
+  zetActieknop();
+  $('#topextra').innerHTML = `<button type="button" class="round" data-act="sub-open" data-id="coll" aria-label="Collectie">${ico('ster')}</button>
+    <button type="button" class="round${zoekt ? ' aan' : ''}" data-act="zoek-wissel" aria-pressed="${zoekt}" aria-label="${zoekt ? 'Zoeken sluiten' : `Zoek in ${s.jouw}`}">${ico('zoeken')}</button>`;
+  if (zoekt) {
+    // Het zoekveld staat op de plek van de keuzepil en zoekt in alles van deze ingang
+    const had = document.activeElement && document.activeElement.id === 'lz-zoek';
+    $('#headerextra').innerHTML = `<div class="add"><span class="zoekveld"><input class="field" type="search" id="lz-zoek" value="${esc(S.zoek)}" placeholder="Zoek in ${s.jouw}" autocomplete="off" enterkeyhint="search" aria-label="Zoek in ${s.jouw}"></span></div>`;
+    if (had) $('#lz-zoek').focus();
+    return tekenTreffers();
+  }
+  $('#headerextra').innerHTML = wiePil();
+  const ts = titelsVan(S.tab), van = st => ts.filter(t => statusVan(t) === st);
+  if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>${s.geen}</strong>Tik onderin op + om er een toe te voegen.</div>`; return; }
+  let h = '';
+  // Nieuw gevonden (anime): één menurij, alleen als er iets is
+  const vs = S.tab === 'anime' ? vondstenNu() : [];
+  if (vs.length) h += `<div class="group"><button type="button" class="nav-row" data-act="sub-open" data-id="nieuw"><span class="ico">${ico('vonk')}</span><span class="lbltxt">Nieuw gevonden</span><span class="chip vol">${vs.length}</span><span class="chev2"></span></button></div>`;
+  const nu = van('watching').sort(opRecent);
+  if (nu.length) h += `<h3 class="cat">${s.status.watching}</h3><div class="items" style="--c:${stKleur('watching')}">${nu.map(S.tab === 'anime' ? nuAnimeRij : nuRij).join('')}</div>`;
+  const wacht = van('waiting').sort((a, b) => komst(a).sl - komst(b).sl || opCijfer(a, b));
+  if (wacht.length) h += `<h3 class="cat">${s.status.waiting}</h3>${tijdlijn(wacht.map(t => { const k = komst(t); return { t, k, meta: k.wat }; }))}`;
+  const wil = van('towatch');
+  if (wil.length) h += `<h3 class="cat">${s.status.towatch}</h3>${plank(wilVolgorde(wil).kort)}`;
+  if (!h) h = `<div class="empty"><strong>Niets op je lijstje</strong>Alles wat je hebt gehad staat onder de ster.</div>`;
+  const oud = $('#main .plank'), schuif = oud && S.plankVan === S.tab + filmWie() ? oud.scrollLeft : 0;
+  $('#main').innerHTML = h;
+  S.plankVan = S.tab + filmWie();
+  if (schuif && $('#main .plank')) $('#main .plank').scrollLeft = schuif;
+}
+/** Anime die je kijkt: de volgende aflevering, met het tikrondje (+1). */
+function nuAnimeRij(t) {
+  const v = volgende(t), vg = voortgang(t), label = v && v.meer ? deelNaam(v.d, v.k) : '';
+  const uit = v ? beschikbaar(v.d) : 0, eind = (vg && vg.tot) || uit, pr = n => Math.min(100, Math.round(n / eind * 100));
+  const balk = vg && eind ? `<span class="balk"><i class="uit" style="width:${pr(uit)}%"></i><i style="width:${pr(vg.gezien)}%"></i></span>
+        <span class="pmeta">${vg.gezien.toLocaleString('nl-NL')} van ${eind.toLocaleString('nl-NL')}</span>` : '';
+  const plus = v ? `<button type="button" class="vinkknop" data-act="plus-een" data-id="${v.d.id}" aria-label="Aflevering ${v.n} van ${esc(t.naam)} gezien">${PLUS_RONDJE()}</button>` : '';
+  return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}
+          <span>${label ? `<span class="pmeta">${esc(label)}</span>` : ''}<span class="pname">${esc(t.naam)}</span>${balk}</span>${plus}</div>`, S.netGetikt === t.id ? 'on' : '');
+}
+/** Game, boek of film waar je mee bezig bent: het vinkje (Syztem L4) = klaar, daarna geef je een cijfer. */
+const nuRij = t => titelRij(t, titelMeta(t), `<button type="button" class="vinkknop" data-act="klaar" data-id="${t.id}" aria-label="${esc(t.naam)}: ${soortVan(t).status.finished.toLowerCase()}"><span class="tick"></span></button>`);
+/** Plank (Syztem K, 1.8): de eerste titels naast elkaar; de laatste tegel opent alles. Nog niet uit = datum. */
+const plank = ts => `<div class="posters plank">${ts.slice(0, PLANK_MAX).map(t => `<button type="button" class="p" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span class="p-naam">${esc(t.naam)}</span>${isUit(t)
+    ? `<span class="pmeta">${esc(titelMeta(t))}</span>` : `<span class="chips"><span class="chip" style="--c:${stKleur('waiting')}">${esc(datumTekst(t))}</span></span>`}</button>`).join('')}
+    <button type="button" class="p" data-act="sub-open" data-id="wil"><span class="poster zonder">${ts.length}</span><span class="p-naam">Alles</span></button></div>`;
+
+/* ---------- Wil ik … (subpagina): Komt eraan op de tijdlijn, daaronder alles wat al uit is ---------- */
+function tekenWil() {
+  zetKop(subNaam(), SOORTEN[S.tab].naam);
+  zetActieknop();
+  $('#headerextra').innerHTML = wiePil();
+  const { komt, uit } = wilVolgorde(titelsVan(S.tab).filter(t => statusVan(t) === 'towatch'));
+  if (!komt.length && !uit.length) { $('#main').innerHTML = `<div class="empty"><strong>Niets op je lijstje</strong>Voeg iets toe en het staat hier tot je begint.</div>`; return; }
+  $('#main').innerHTML = (komt.length ? `<h3 class="cat">Komt eraan</h3>${tijdlijn(komt.map(t => ({ t, k: komst(t), meta: t.soort === 'game' || t.soort === 'boek' ? titelMeta(t) : '' })))}` : '')
+    + (uit.length ? `<h3 class="cat">Al uit</h3><div class="items">${uit.map(t => titelRij(t, titelMeta(t), '')).join('')}</div>` : '');
+}
+
+/* ---------- ★ Collectie: kerngetallen, Alles en de groepen (Syztem 1.4: posterstapel, 1.5: balk in delen) ---------- */
+const inCollectie = tab => titelsVan(tab).filter(t => ['finished', GESTOPT].includes(statusVan(t)) || (tab === 'anime' && statusVan(t) !== 'towatch'));
+const ANIME_GROEPEN = [['gezien', 'Gezien', t => statusVan(t) === 'finished'], ['loopt', 'Loopt', t => ['watching', 'waiting'].includes(statusVan(t))], ['gestopt', 'Gestopt', isGestopt]];
+/** De waarden waarop een ingang groepeert; een game kan er meer hebben. */
+const groepWaarden = t => t.soort === 'game' ? platformsVan(t) : [t.soort === 'boek' ? typeVan(t) : String(t.gezienIn || '')].filter(Boolean);
+/** [id, naam, titels] per groep. Meeste titels eerst; Films op jaar, nieuwste eerst; zonder waarde als laatste. */
+function groepen(tab, ts) {
+  if (tab === 'anime') return ANIME_GROEPEN.map(([id, naam, f]) => [id, naam, ts.filter(f)]).filter(g => g[2].length);
+  const g = [...new Set(ts.flatMap(groepWaarden))].map(w => [w, w, ts.filter(t => groepWaarden(t).includes(w))])
+    .sort((a, b) => tab === 'films' ? b[0].localeCompare(a[0]) : (b[2].length - a[2].length) || opPlatform(a[0], b[0]));
+  const zonder = ts.filter(t => !groepWaarden(t).length);
+  return zonder.length ? g.concat([[GROEP_ZONDER, SOORTEN[tab].zonder, zonder]]) : g;
+}
+const groepNaam = (tab, id) => id === GROEP_ALLES ? 'Alles' : id === GROEP_ZONDER ? SOORTEN[tab].zonder : (ANIME_GROEPEN.find(g => tab === 'anime' && g[0] === id) || [id, tab === 'films' ? `Gezien in ${id}` : id])[1];
 const aflGezien = t => delenVan(t.id).reduce((s, d) => s + getal(d.gezien), 0);
 /** Minuten gekeken: per deel de AniList-duur per aflevering, anders 24 minuten. */
 const minutenGezien = t => delenVan(t.id).reduce((s, d) => s + getal(d.gezien) * (getal((bron(d) || {}).duration) || 24), 0);
 function tekenCollectie() {
-  const ts = animeTitels(), gezien = ts.filter(t => statusVan(t) === 'finished'), gestopt = ts.filter(isGestopt);
-  const loopt = ts.filter(t => ['watching', 'waiting'].includes(statusVan(t)));
-  const groep = { alles: gezien.concat(loopt, gestopt), gezien, loopt, gestopt };
-  const f = groep[S.collFilter] ? S.collFilter : 'alles';
-  const aantal = id => groep[id].length;
-  const lijst = groep[f].slice().sort(opCijfer);
-  $('#headerextra').innerHTML = `<div class="keuzepil" role="group" aria-label="Filter">${COLL_FILTERS.map(([id, n]) => `<button type="button"${id === f ? ' class="gekozen"' : ''} aria-pressed="${id === f}" data-act="coll-filter" data-id="${id}">${n} <span class="n${aantal(id) ? '' : ' leeg'}">${aantal(id)}</span></button>`).join('')}</div>`;
-  if (!lijst.length) {
-    $('#main').innerHTML = f === 'gestopt' ? `<div class="empty"><strong>Nergens mee gestopt</strong>Zet een titel op Gestopt en hij staat hier.</div>`
-      : f === 'loopt' ? `<div class="empty"><strong>Niets dat loopt</strong>Wat je aan het kijken bent of waar je op wacht, staat hier.</div>`
-      : `<div class="empty"><strong>Nog niets gezien</strong>Wat je helemaal hebt gezien en waar niets meer van komt, staat hier.</div>`;
-    return;
-  }
-  const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
-  const afl = lijst.reduce((s, t) => s + aflGezien(t), 0), uren = Math.round(lijst.reduce((s, t) => s + minutenGezien(t), 0) / 60);
+  const s = SOORTEN[S.tab], ts = inCollectie(S.tab), klaar = s.status.finished.toLowerCase();
+  zetKop('Collectie', s.naam);
+  $('#headerextra').innerHTML = wiePil();
+  if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Nog niets ${klaar}</strong>Wat je hebt ${klaar} of waarmee je bent gestopt, staat hier.</div>`; return; }
   const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
-  const eerste = f === 'gestopt' ? kern(gestopt.length, 'gestopt', stKleur(GESTOPT)) : f === 'loopt' ? kern(loopt.length, 'loopt', stKleur('watching')) : kern(gezien.length, 'gezien', stKleur('finished'));
-  let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}${kern(afl.toLocaleString('nl-NL'), 'afleveringen')}${kern(uren.toLocaleString('nl-NL') + '<small> u</small>', 'gekeken')}</div>`;
-  h += `<h3 class="cat">Op cijfer</h3><div class="items">${lijst.map(t => `<button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}<span class="pname">${esc(t.naam)}</span>${cijferChip(t)}</span></button>`).join('')}</div>`;
+  const cs = ts.map(cijferVan).filter(c => c !== '' && c != null), gem = cs.length ? cijferTekst(cs.reduce((a, c) => a + getal(c), 0) / cs.length) : '–';
+  let h = `<div class="getallen">${kern(ts.filter(t => statusVan(t) === 'finished').length, klaar, stKleur('finished'))}${kern(gem, 'gemiddeld')}`;
+  if (S.tab === 'anime') h += kern(ts.reduce((a, t) => a + aflGezien(t), 0).toLocaleString('nl-NL'), 'afleveringen') + kern(Math.round(ts.reduce((a, t) => a + minutenGezien(t), 0) / 60).toLocaleString('nl-NL') + '<small> u</small>', 'gekeken');
+  // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer
+  const rij = ([id, naam, r]) => {
+    const uit = r.filter(t => statusVan(t) === 'finished').length, st = r.filter(isGestopt).length;
+    const delen = [[uit, 'finished', klaar], [r.length - uit - st, 'watching', 'loopt'], [st, GESTOPT, 'gestopt']].filter(x => x[0]);
+    return `<button type="button" class="nav-row met-stapel" data-act="groep-open" data-id="${esc(id)}"><span class="poster-stapel">${r.slice().sort(opCijfer).slice(0, 3).map(t => posterHtml(t)).join('')}</span><span><span class="pname">${esc(naam)}</span><span class="balk delen">${delen.map(([n, k]) => `<i style="--c:${stKleur(k)};width:${Math.round(n / r.length * 1000) / 10}%"></i>`).join('')}</span><span class="pmeta">${delen.map(([n, , w]) => `${n} ${w}`).join(' · ')}</span></span><span></span><span class="chev2"></span></button>`;
+  };
+  h += `</div><div class="group">${rij([GROEP_ALLES, 'Alles', ts])}</div><h3 class="cat">${s.groepKop}</h3><div class="group">${groepen(S.tab, ts).map(rij).join('')}</div>`;
   $('#main').innerHTML = h;
 }
-/** 🔖 Wil ik zien: posterraster, laatst toegevoegd eerst. */
-function tekenWilZien() {
-  const lijst = animeTitels().filter(t => statusVan(t) === 'towatch').sort(opRecent);
-  if (!lijst.length) { $('#main').innerHTML = `<div class="empty"><strong>Niets op je lijstje</strong>Voeg een anime toe en hij staat hier tot je begint.</div>`; return; }
-  $('#main').innerHTML = `<div class="posters">${lijst.map(t => {
-    const n = seizoenenVan(t.id).reduce((s, d) => s + aflTotaal(d), 0);
-    return `<button type="button" class="p" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span class="p-naam">${esc(t.naam)}</span>${n ? `<span class="pmeta">${n} afl.</span>` : ''}</button>`;
-  }).join('')}</div>`;
+/** Lijst van één groep, op cijfer. */
+function tekenGroep() {
+  const ts = inCollectie(S.tab), g = S.groep === GROEP_ALLES ? ts : (groepen(S.tab, ts).find(x => x[0] === S.groep) || [])[2];
+  if (!g || !g.length) { S.sub = 'coll'; return tekenCollectie(); }
+  zetKop(subNaam(), 'Collectie');
+  $('#headerextra').innerHTML = wiePil();
+  const meta = t => [isGestopt(t) && S.groep !== 'gestopt' ? 'Gestopt' : '', S.tab === 'anime' || (S.tab === 'games' && S.groep !== GROEP_ALLES) ? '' : cijfersTekst(t) || titelMeta(t)].filter(Boolean).join(' · ');
+  $('#main').innerHTML = `<div class="items">${g.slice().sort(opCijfer).map(t => titelRij(t, meta(t), cijferChip(t))).join('')}</div>`;
+}
+
+/* ---------- Zoeken in je eigen titels, op naam (boeken ook op schrijver), A–Z. Treffer vet (Syztem F). ---------- */
+const zoekKern = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function tekenTreffers() {
+  const q = zoekKern(S.zoek).trim(), soort = SOORTEN[S.tab].soort;
+  const ts = D().titels.filter(t => t.soort === soort && (!q || zoekKern(t.naam + ' ' + (t.schrijver || '')).includes(q))).sort(opNaam);
+  if (!ts.length) {
+    $('#main').innerHTML = `<div class="empty"><strong>Niets gevonden</strong>Zoek online om het toe te voegen.<br><button type="button" class="btn" data-act="zoek-online">Zoek online</button></div>`;
+    return;
+  }
+  const naamHtml = n => {
+    const i = q ? zoekKern(n).indexOf(q) : -1;
+    return i < 0 || zoekKern(n).length !== n.length ? esc(n) : esc(n.slice(0, i)) + `<b>${esc(n.slice(i, i + q.length))}</b>` + esc(n.slice(i + q.length));
+  };
+  const rij = t => {
+    const meta = [soort === 'film' ? (t.wie === SAMEN ? 'Samen' : 'Mij') : '', statusVan(t) === 'finished' ? '' : naamStatus(t), soort === 'anime' ? '' : titelMeta(t)].filter(Boolean).join(' · ');
+    return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span><span class="pname">${naamHtml(t.naam)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</span>${cijferChip(t)}</div>`);
+  };
+  $('#main').innerHTML = `${q ? '' : '<h3 class="cat">Op naam</h3>'}<div class="items">${ts.map(rij).join('')}</div>`;
 }
 /** Nieuw gevonden: vervolgen die je nog niet hebt. Tikrondje = toevoegen, vegen = negeren. */
 function tekenNieuw() {
@@ -591,7 +749,7 @@ function veegRij(key, acties, inhoud, klasse = '') {
 /* ---------- Titelpagina ---------- */
 function tekenTitel() {
   const t = titel(S.titelOpen);
-  zetKop(t.naam, S.lijst ? lijstNaam(S.lijst) : VIEWS[S.tab].titel);
+  zetKop(t.naam, S.zoek != null ? 'Anime' : subNaam());
   const sz = seizoenenVan(t.id), ex = extrasVan(t.id);
   const totaal = sz.reduce((s, d) => s + aflTotaal(d), 0);
   const gezien = sz.reduce((s, d) => s + getal(d.gezien), 0);
@@ -668,11 +826,7 @@ async function ververs(t) {
   S.ververs = null;
 }
 
-/* ---------- Games: logboek van afgeronde spellen ----------
-   Een game komt erin als je klaar bent: Uitgespeeld of Gestopt. Geen Wil ik spelen, geen voortgang.
-   Per platform (kopje), op cijfer. Zoeken via Wikipedia: geen account of sleutel nodig. */
-const AFLOPEN = [['finished', 'Uitgespeeld'], [GESTOPT, 'Gestopt']];
-const afloopNaam = id => (AFLOPEN.find(a => a[0] === id) || AFLOPEN[0])[1];
+/* ---------- Games en films ---------- */
 const gameTitels = () => D().titels.filter(t => t.soort === 'game');
 const gameInst = id => ((D().instellingen || []).find(x => x.id === id) || {}).waarde || '';
 /* Platforms: je eigen lijst in Instellingen, alfabetisch. Een game kan er meer hebben (in de Sheet: "PlayStation 5, Pc"). */
@@ -695,114 +849,126 @@ const tekstMetRegels = s => esc(s).replace(/\n/g, '<br>');
 /** Keuzepil (Syztem O1) in een venster; zetGekozen wisselt de keuze zonder het venster opnieuw te tekenen. */
 const kiesPil = (act, opties, waarde, label) => `<div class="keuzepil in-venster" role="group" aria-label="${esc(label)}">${opties.map(([id, n]) => `<button type="button"${id === waarde ? ' class="gekozen"' : ''} aria-pressed="${id === waarde}" data-act="${act}" data-id="${esc(id)}">${esc(n)}</button>`).join('')}</div>`;
 const zetGekozen = b => [...b.parentNode.children].forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); });
-function tekenGames() {
-  if (S.titelOpen) return tekenGame();
-  if (S.gameLijst != null) return tekenGameLijst();
-  zetKop('Games');
-  $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Game toevoegen');
-  const alle = gameTitels();
-  if (!alle.length) { $('#main').innerHTML = `<div class="empty"><strong>Nog geen games</strong>Tik onderin op + om een game toe te voegen die je hebt uitgespeeld of waarmee je bent gestopt.</div>`; return; }
-  const zoekt = S.gameZoek != null;
-  $('#topextra').innerHTML = `<button type="button" class="round${zoekt ? ' aan' : ''}" data-act="game-zoek" aria-pressed="${zoekt}" aria-label="${zoekt ? 'Zoeken sluiten' : 'Zoek in je games'}">${ico('zoeken')}</button>`;
-  if (zoekt) {
-    // Zoeken (Syztem K4 + O3): het zoekveld staat op de plek van de keuzepil en zoekt in al je games
-    const had = document.activeElement && document.activeElement.id === 'gs-zoek';
-    $('#headerextra').innerHTML = `<div class="add"><span class="zoekveld"><input class="field" type="search" id="gs-zoek" value="${esc(S.gameZoek)}" placeholder="Zoek in je games" autocomplete="off" enterkeyhint="search" aria-label="Zoek in je games"></span></div>`;
-    if (had) $('#gs-zoek').focus();
-    return tekenGameTreffers();
-  }
-  // Geen keuzepil (besluit Kas, 16 december 2026): het overzicht toont alles; Gestopt staat als bijregel in de lijsten
-  const lijst = alle;
-  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
-  const gestopt = lijst.filter(isGestopt).length;
-  let h = `<div class="getallen">${kern(lijst.length, 'games')}${kern(gestopt, 'gestopt', stKleur(GESTOPT))}</div>`;
-  // Overzicht (Syztem 1.4, hoofdstuk 4): Alles en de platforms als menurij met posterstapel (top 3 op cijfer) en aantal.
-  // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer.
-  // Per rij een balk in delen (Syztem 1.5): uitgespeeld en gestopt in hun statuskleur, met de aantallen eronder
-  const groepRij = (id, naam, ts) => {
-    const st = ts.filter(isGestopt).length, uit = ts.length - st, pr = n => Math.round(n / ts.length * 1000) / 10;
-    const delen = [[uit, 'finished'], [st, GESTOPT]].filter(x => x[0]).map(([n, k]) => `<i style="--c:${stKleur(k)};width:${pr(n)}%"></i>`).join('');
-    const meta = [uit ? `${uit} uitgespeeld` : '', st ? `${st} gestopt` : ''].filter(Boolean).join(' · ');
-    return `<button type="button" class="nav-row met-stapel" data-act="game-lijst" data-id="${esc(id)}"><span class="poster-stapel">${ts.slice().sort(opCijfer).slice(0, 3).map(t => posterHtml(t)).join('')}</span><span><span class="pname">${esc(naam)}</span><span class="balk delen">${delen}</span><span class="pmeta">${meta}</span></span><span></span><span class="chev2"></span></button>`;
-  };
-  h += `<div class="group">${groepRij(GAME_ALLES, 'Alles', lijst)}</div>`;
-  const rijen = allePlatforms().map(p => [p, p, gamesInLijst(lijst, p)]).filter(x => x[2].length)
-    .sort((a, b) => (b[2].length - a[2].length) || opPlatform(a[0], b[0]));
-  const zonder = gamesInLijst(lijst, GAME_ZONDER);
-  if (zonder.length) rijen.push([GAME_ZONDER, 'Zonder platform', zonder]);
-  h += `<h3 class="cat">Platforms</h3><div class="group">${rijen.map(x => groepRij(...x)).join('')}</div>`;
-  $('#main').innerHTML = h;
-}
-/* Sublijst: Alles of één platform, op cijfer, met dezelfde rijen als altijd. */
-const GAME_ALLES = '*', GAME_ZONDER = '-';
-const gamesInLijst = (lijst, id) => id === GAME_ALLES ? lijst : lijst.filter(t => id === GAME_ZONDER ? !platformsVan(t).length : platformsVan(t).includes(id));
-const gameLijstNaam = id => id === GAME_ALLES ? 'Alles' : id === GAME_ZONDER ? 'Zonder platform' : id;
-function tekenGameLijst() {
-  const lijst = gamesInLijst(gameTitels(), S.gameLijst);
-  if (!lijst.length) { S.gameLijst = null; return tekenGames(); }
-  zetKop(gameLijstNaam(S.gameLijst), 'Games');
-  const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [isGestopt(t) ? 'Gestopt' : '', S.gameLijst === GAME_ALLES ? platformsVan(t).join(' · ') : ''].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
-  $('#main').innerHTML = `<div class="items">${lijst.slice().sort(opCijfer).map(rij).join('')}</div>`;
-}
-/** Treffers bij zoeken in Games: op naam, hoofdletters en accenten maken niet uit. Treffer vet in de naam (Syztem F). */
-const zoekKern = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-function tekenGameTreffers() {
-  const q = zoekKern(S.gameZoek).trim();
-  const naamHtml = n => {
-    const i = q ? zoekKern(n).indexOf(q) : -1;
-    return i < 0 || zoekKern(n).length !== n.length ? esc(n) : esc(n.slice(0, i)) + `<b>${esc(n.slice(i, i + q.length))}</b>` + esc(n.slice(i + q.length));
-  };
-  const ts = gameTitels().filter(t => !q || zoekKern(t.naam).includes(q))
-    .sort((a, b) => a.naam.localeCompare(b.naam, 'nl'));
-  if (!ts.length) {
-    $('#main').innerHTML = `<div class="empty"><strong>Niets gevonden</strong>Zoek op Wikipedia om hem toe te voegen.<br><button type="button" class="btn" data-act="game-wiki">Zoek op Wikipedia</button></div>`;
-    return;
-  }
-  const rij = t => {
-    const meta = [isGestopt(t) ? 'Gestopt' : '', platformsVan(t).join(' · ')].filter(Boolean).join(' · ');
-    return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span><span class="pname">${naamHtml(t.naam)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</span>${cijferChip(t)}</div>`);
-  };
-  $('#main').innerHTML = `${q ? '' : '<h3 class="cat">Op naam</h3>'}<div class="items">${ts.map(rij).join('')}</div>`;
-}
-/** Detailpagina van een game: poster, afloop, cijfer, platform en wat je ervan vond. */
-function tekenGame() {
-  const t = titel(S.titelOpen), st = statusVan(t);
-  zetKop(t.naam, S.gameLijst != null ? gameLijstNaam(S.gameLijst) : 'Games');
-  const meta = [platformsVan(t).join(' · '), t.jaar].filter(Boolean).join(' · ');
-  let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="game-plaatje" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
-    <div><span class="chip">${afloopNaam(st)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
+/* ---------- Detailpagina van een game, boek of film ---------- */
+/** Waar je vanaf een status naartoe kunt. */
+const VERVOLG = { towatch: ['watching', 'finished'], watching: ['finished', GESTOPT, 'towatch'], finished: ['watching', GESTOPT, 'towatch'], [GESTOPT]: ['finished', 'watching'] };
+function tekenDetail() {
+  const t = titel(S.titelOpen), s = soortVan(t), st = statusVan(t), wil = st === 'towatch', film = t.soort === 'film', samen = film && t.wie === SAMEN;
+  zetKop(t.naam, S.zoek != null ? s.naam : subNaam());
+  const meta = [film ? '' : titelMeta(t), t.jaar].filter(Boolean).join(' · '), mij = mijnOordeel(t);
+  const rij = (act, naam, rechts) => `<button type="button" class="item" data-act="${act}" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">${naam}</span>${rechts}<span class="chevr"></span></span></button>`;
+  const waarde = v => `<span class="getal">${esc(v || '–')}</span>`;
+  let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="${t.soort === 'boek' ? 'boek-plaatje' : 'game-plaatje'}" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
+    <div>${samen ? `<span class="chips"><span class="chip">${naamStatus(t)}</span><span class="chip" style="--c:var(--muted)">Samen</span></span>` : `<span class="chip">${naamStatus(t)}</span>`}${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
   h += `<div class="group">
-    <button type="button" class="item" data-act="rating-open" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">Jouw cijfer</span>${cijferChip(t)}<span class="chevr"></span></span></button>
-    <button type="button" class="item" data-act="game-platform" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">${platformsVan(t).length > 1 ? 'Platforms' : 'Platform'}</span><span class="getal">${esc(platformsVan(t).join(' · ') || '–')}</span><span class="chevr"></span></span></button>
+    ${wil ? '' : rij('rating-open', 'Jouw cijfer', cijferChip(t, mij.cijfer))}
+    ${wil || !samen ? '' : Object.keys(D().namen || {}).filter(w => w !== ik()).map(w => `<div class="item"><div class="check zonder-voor"><span class="pname">${esc(wieNaam(w))}</span>${cijferChip(t, (cijfersVan(t).find(c => c.wie === w) || {}).cijfer)}</div></div>`).join('')}
+    ${wil ? rij('uit-wijzig', isUit(t) ? 'Uitgekomen' : 'Komt uit', waarde(uitTekst(t))) : ''}
+    ${t.soort === 'game' ? rij('game-platform', platformsVan(t).length > 1 ? 'Platforms' : 'Platform', waarde(platformsVan(t).join(' · '))) : ''}
+    ${t.soort === 'boek' ? rij('boek-type', 'Type', waarde(typeVan(t))) : ''}
+    ${film && !wil ? rij('gezien-in', 'Gezien in', waarde(t.gezienIn)) : ''}
   </div>`;
-  h += `<h3 class="cat">Wat vond ik ervan</h3><div class="items">${t.notitie
-    ? `<button type="button" class="item" data-act="game-notitie" data-id="${t.id}"><span class="check zonder-voor tekst"><span class="rij-tekst">${tekstMetRegels(t.notitie)}</span></span></button>`
-    : actieRij('game-notitie', t.id, 'Notitie schrijven')}</div>`;
+  if (!wil) {
+    const ander = cijfersVan(t).filter(c => c.wie !== ik() && c.notitie);
+    h += `<h3 class="cat">Wat vond ik ervan</h3><div class="items">${mij.notitie
+      ? `<button type="button" class="item" data-act="notitie" data-id="${t.id}"><span class="check zonder-voor tekst"><span class="rij-tekst">${tekstMetRegels(mij.notitie)}</span></span></button>`
+      : actieRij('notitie', t.id, 'Notitie schrijven')}</div>`;
+    h += ander.map(c => `<h3 class="cat">Wat vond ${esc(wieNaam(c.wie))} ervan</h3><div class="items"><div class="item"><div class="check zonder-voor tekst"><span class="rij-tekst">${tekstMetRegels(c.notitie)}</span></div></div></div>`).join('');
+  }
+  const ICOON = { towatch: 'bladwijzer', watching: s.icoon, finished: 'vinkje', [GESTOPT]: 'ontkoppel' };
   h += `<div class="group">
+    ${VERVOLG[st].filter(x => s.status[x]).map(x => `<button type="button" class="nav-row" data-act="status-zet" data-id="${t.id}" data-status="${x}"><span class="ico" style="--c:${stKleur(x)}">${ico(ICOON[x])}</span><span class="lbltxt">Zet op ${s.status[x]}</span><span></span></button>`).join('')}
+    ${film ? navRij('film-verplaats', samen ? 'persoon' : 'personen', samen ? 'Verplaats naar Mij' : 'Verplaats naar Samen', t.id, false) : ''}
     ${navRij('titel-naam', 'potlood', 'Naam wijzigen', t.id)}
-    ${navRij('game-plaatje', 'plaatje', 'Plaatje kiezen', t.id)}
-    ${isGestopt(t) ? navRij('game-afloop', 'vinkje', 'Toch uitgespeeld', t.id, false, stKleur('finished')) : navRij('game-afloop', 'ontkoppel', 'Zet op Gestopt', t.id, false, stKleur(GESTOPT))}
+    ${navRij(t.soort === 'boek' ? 'boek-plaatje' : 'game-plaatje', 'plaatje', 'Plaatje kiezen', t.id)}
     ${actieRij('titel-weg', t.id, 'Verwijder', true)}
   </div>`;
   $('#main').innerHTML = h;
 }
-/* Wikipedia (Engels): zoeken met covers, zonder account. Alleen pagina's die een game zijn, geen series of personages. */
-const WIKI = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=15&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any&gsrsearch=';
-const IS_GAME = /\bgame\b/i, GEEN_GAME = /series|franchise|developer|publisher|company|award|character|music|soundtrack|community|list|film|engine|console/i;
-async function zoekWikipedia(q) {
-  const r = await fetch(WIKI + encodeURIComponent(q + ' video game'));
-  if (!r.ok) throw new Error('Wikipedia ' + r.status);
-  const d = await r.json();
-  return Object.values((d.query || {}).pages || {}).sort((a, b) => a.index - b.index)
-    .filter(p => IS_GAME.test(p.description || '') && !GEEN_GAME.test(p.description || ''))
-    .map(p => ({ bronId: p.pageid, naam: p.title.replace(/\s*\((?:\d{4} )?video game\)$/i, ''), plaatje: ((p.thumbnail || {}).source || '').split('?')[0],
-      jaar: ((p.description || '').match(/\b(19|20)\d{2}\b/) || [''])[0], uitbreiding: /expansion/i.test(p.description || '') }));
+/** Status zetten. Klaar: bij een film het jaar erbij, en meteen een cijfer geven als dat er nog niet is. */
+function zetStatus(id, nieuw) {
+  const t = titel(id), oud = { id, status: t.status, gezienIn: t.gezienIn || '' };
+  const w = { id, status: nieuw, gewijzigd: Date.now() };
+  if (t.soort === 'film' && nieuw === 'finished' && !t.gezienIn) w.gezienIn = new Date().getFullYear();
+  bewaar('titels', [w]);
+  const meld = () => melding(`${t.naam}: ${soortVan(t).status[nieuw]}.`, 'Ongedaan maken', () => bewaar('titels', [oud]));
+  const c = mijnOordeel(titel(id)).cijfer;
+  if (nieuw !== 'finished' || (c !== '' && c != null)) return meld();
+  openRating(id);
+  S.naSheet = meld;   // anders ligt de melding over het cijfer heen
 }
-const gameMetBron = id => gameTitels().find(t => String(t.bronId) === String(id));
+
+/* ---------- Releasedatum ----------
+   Games en films: Wikidata, via de Wikipedia-pagina waar je hem mee hebt toegevoegd (gratis, geen account).
+   Alleen voor wat op Wil ik … staat en nog niet uit is, hoogstens één keer per dag. Zelf ingevuld (uitBron 'zelf') blijft staan. */
+const uitTekst = t => { const [j, m, d] = String(t.uit || t.jaar || '').split('-').map(Number);
+  return !j ? '' : d ? new Date(j, m - 1, d).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' }) : m ? new Date(j, m - 1, 1).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' }) : String(j); };
+/** 23-2-2027, 2-2027, 2027 of 2027-02-23 → zoals in de kolom uit; null als het geen datum is. */
+function leesDatum(v) {
+  const n = v.trim().split(/[-/. ]+/).map(Number);
+  if (!n.length || n.some(x => !Number.isInteger(x) || x < 1)) return null;
+  const [j, m, d] = n[0] > 999 ? n : n.slice().reverse();
+  if (j < 1000 || j > 2999 || n.length > 3 || (m && m > 12) || (d && new Date(j, m - 1, d).getDate() !== d)) return null;
+  return [j, m, d].filter(Boolean).map((x, i) => i ? String(x).padStart(2, '0') : x).join('-');
+}
+/** De datum zoals je hem zelf intikt. */
+const uitInvoer = t => String(t.uit || '').split('-').reverse().map(x => String(Number(x) || '')).join('-');
+const LAND_NL = 'Q55', LAND_VS = 'Q30';
+/** Kies uit alle datums van Wikidata er één. Film: Nederland, anders de VS, anders de eerste. Verder de preciesste, dan de vroegste. */
+function kiesDatum(claims, film) {
+  const max = new Date().getFullYear() + 15;
+  let c = (claims || []).filter(x => x.rank !== 'deprecated' && x.mainsnak.datavalue).map(x => {
+    const w = x.mainsnak.datavalue.value, [j, m, d] = w.time.slice(1, 11).split('-');
+    return { p: w.precision, uit: w.precision >= 11 ? `${j}-${m}-${d}` : w.precision === 10 ? `${j}-${m}` : j, jaar: Number(j), voorkeur: x.rank === 'preferred',
+      land: ((x.qualifiers || {}).P291 || []).map(q => ((q.datavalue || {}).value || {}).id) };
+  }).filter(x => x.p >= 9 && x.jaar > 1870 && x.jaar <= max);
+  if (c.some(x => x.voorkeur)) c = c.filter(x => x.voorkeur);
+  if (film) for (const l of [LAND_NL, LAND_VS]) if (c.some(x => x.land.includes(l))) { c = c.filter(x => x.land.includes(l)); break; }
+  return ((c.sort((a, b) => b.p - a.p || a.uit.localeCompare(b.uit)))[0] || {}).uit || '';
+}
+const wikiHaal = async (basis, vraag) => { const r = await fetch(basis + '?format=json&origin=*&' + new URLSearchParams(vraag)); if (!r.ok) throw new Error('Wikipedia ' + r.status); return r.json(); };
+const UIT_KEY = 'kollectie-uit';
+let uitBezig = false;
+async function haalUit() {
+  if (uitBezig || !D()) return;
+  let gezien = {};
+  try { gezien = JSON.parse(localStorage.getItem(UIT_KEY)) || {}; } catch (e) {}
+  const ts = D().titels.filter(t => ['game', 'film'].includes(t.soort) && Number(t.bronId) && t.uitBron !== 'zelf' && statusVan(t) === 'towatch'
+    && (!t.uit || !isUit(t)) && Date.now() - (gezien[t.id] || 0) > 864e5).slice(0, 50);
+  if (!ts.length) return;
+  uitBezig = true;
+  try {
+    const p = ((await wikiHaal('https://en.wikipedia.org/w/api.php', { action: 'query', prop: 'pageprops', ppprop: 'wikibase_item', pageids: [...new Set(ts.map(t => t.bronId))].join('|') })).query || {}).pages || {};
+    const q = t => ((p[t.bronId] || {}).pageprops || {}).wikibase_item, ids = [...new Set(ts.map(q).filter(Boolean))];
+    const e = ids.length ? (await wikiHaal('https://www.wikidata.org/w/api.php', { action: 'wbgetentities', props: 'claims', ids: ids.join('|') })).entities || {} : {};
+    ts.forEach(t => { gezien[t.id] = Date.now(); });
+    try { localStorage.setItem(UIT_KEY, JSON.stringify(gezien)); } catch (err) {}
+    const nieuw = ts.map(t => ({ id: t.id, uit: kiesDatum(((e[q(t)] || {}).claims || {}).P577, t.soort === 'film') })).filter(w => { const t = titel(w.id); return w.uit && t && t.uitBron !== 'zelf' && w.uit !== t.uit; });
+    if (nieuw.length) bewaar('titels', nieuw);
+  } catch (err) { /* even niet bereikbaar: bij de volgende keer openen opnieuw */ }
+  finally { uitBezig = false; }
+}
+
+/* Wikipedia (Engels): games en films zoeken met covers, zonder account. Alleen pagina's die zelf een game of film zijn. */
+const WIKI = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=15&prop=pageimages|description&piprop=thumbnail&pithumbsize=400&pilicense=any&gsrsearch=';
+const WIKI_SOORT = {
+  game: { erbij: ' video game', haakjes: /\s*\((?:\d{4} )?video game\)$/i, wel: /\bgame\b/i, niet: /series|franchise|developer|publisher|company|award|character|music|soundtrack|community|list|film|engine|console/i },
+  film: { erbij: ' film', haakjes: /\s*\((?:\d{4} )?(?:[a-z]+ )?film\)$/i, wel: /\b(film|movie)\b/i, niet: /\bseries\b|franchise|soundtrack|\bscore\b|\bnovel\b|\balbum\b|\bsong\b|character|\blist of\b|cancel+ed|festival|award|company|studio\b|(director|actor|actress|producer|critic|writer|composer)\b(?! by)/i }
+};
+async function zoekWikipedia(q, soort) {
+  const w = WIKI_SOORT[soort], r = await fetch(WIKI + encodeURIComponent(q + w.erbij));
+  if (!r.ok) throw new Error('Wikipedia ' + r.status);
+  const d = await r.json(), past = p => { const b = p.description || ''; return (w.haakjes.test(p.title) || w.wel.test(b)) && !w.niet.test(b); };
+  return Object.values((d.query || {}).pages || {}).sort((a, b) => a.index - b.index).filter(past)
+    .map(p => ({ bronId: p.pageid, naam: p.title.replace(w.haakjes, ''), plaatje: ((p.thumbnail || {}).source || '').split('?')[0],
+      jaar: ((p.description || '').match(/\b(19|20)\d{2}\b/) || p.title.match(/\((\d{4}) /) || [''])[0].replace(/\D/g, ''), uitbreiding: /expansion/i.test(p.description || '') }));
+}
+const wikiMetBron = (id, soort) => D().titels.filter(t => t.soort === soort && String(t.bronId) === String(id));
 const gameZelfRij = (rijen = '') => `<div class="items">${rijen}${actieRij('game-zelf', '', 'Zelf toevoegen')}</div>`;
+/** Venster om een game of film te zoeken; S.wikiSoort zegt welke van de twee. */
 function openGameZoeken() {
-  S.gameQ = '';
-  openSheet(`<h4>Game toevoegen</h4>
+  S.gameQ = ''; S.wikiSoort = SOORTEN[S.tab].soort;
+  openSheet(`<h4>${SOORTEN[S.tab].een} toevoegen</h4>
     <input class="field" type="search" id="gm-zoek" placeholder="Zoek op Wikipedia" autocomplete="off" enterkeyhint="search" aria-label="Zoek op Wikipedia">
     <div id="ac" class="scroll-lijst">${gameZelfRij()}</div>`, true);
 }
@@ -815,13 +981,13 @@ function zoekGameInvoer(q) {
     const vraag = S.gameQ;
     $('#ac').innerHTML = `<p class="note">Zoeken…</p>`;
     try {
-      const r = await zoekWikipedia(vraag);
+      const r = await zoekWikipedia(vraag, S.wikiSoort);
       if (vraag !== S.gameQ || !$('#ac')) return;
       S.gameResultaten = r;
       $('#ac').innerHTML = (r.length ? '' : `<p class="note">Niets gevonden voor “${esc(vraag)}”.</p>`) + gameZelfRij(r.map(x => {
-        const al = gameMetBron(x.bronId);
+        const al = wikiMetBron(x.bronId, S.wikiSoort)[0];
         return `<button type="button" class="item" data-act="game-kies" data-id="${x.bronId}"><span class="check met-poster">${posterHtml(x)}${rijTekst(x.naam, [x.jaar, x.uitbreiding ? 'uitbreiding' : ''].filter(Boolean).join(' · '))}
-          ${al ? `<span class="chip" style="--c:${stKleur(statusVan(al))}">${esc(afloopNaam(statusVan(al)))}</span>` : ''}</span></button>`;
+          ${al ? `<span class="chip" style="--c:${stKleur(statusVan(al))}">${esc(naamStatus(al))}</span>` : ''}</span></button>`;
       }).join(''));
     } catch (e) {
       if (vraag === S.gameQ && $('#ac')) $('#ac').innerHTML = `<p class="note">Wikipedia is even niet bereikbaar.</p>` + gameZelfRij();
@@ -846,37 +1012,44 @@ function cijferInBeeld(oud) {
   const g = p.querySelector('.gekozen') || p.querySelector('[data-id="70"]');
   p.scrollLeft += g.getBoundingClientRect().left - p.getBoundingClientRect().left - (p.clientWidth - g.offsetWidth) / 2;
 }
-/** Afronden: in één venster de afloop, het platform, je cijfer en wat je ervan vond. x leeg = zelf toevoegen. */
+/** Cijfer en notitie horen pas bij iets dat je gehad hebt. */
+const gehad = status => status === 'finished' || status === GESTOPT;
+/** Toevoegen van een game of film: voor wie (film), status, cijfer, wat je ervan vond en platforms (game). x leeg = zelf toevoegen. */
 function openGameAfronden(x) {
-  const zelf = !x;
-  S.nieuwGame = Object.assign({ naam: '', plaatje: '', bronId: '', jaar: '', status: 'finished', platforms: [], rating: '' }, x || {});
+  const zelf = !x, film = S.wikiSoort === 'film', s = film ? SOORTEN.films : SOORTEN.games;
+  S.nieuwGame = Object.assign({ naam: '', plaatje: '', bronId: '', jaar: '', status: 'towatch', platforms: [], rating: '', wie: filmWie() }, x || {});
   const g = S.nieuwGame;
   $('#venster .sheet').classList.remove('vast');
   $('#venster-inhoud').innerHTML = `<h4>${zelf ? 'Zelf toevoegen' : esc(g.naam)}</h4>
     ${zelf ? `<label class="lbl"><span>Naam</span><input class="field" id="ga-naam" value="${esc(S.gameQ || '')}" autocomplete="off"></label>
       <label class="lbl"><span>Plaatje (link, mag leeg)</span><input class="field" id="ga-plaatje" type="url" autocomplete="off" placeholder="https://"></label>` : ''}
-    <div class="lbl"><span>Afloop</span>${kiesPil('ga-afloop', AFLOPEN, g.status, 'Afloop')}</div>
-    <div class="lbl"><span id="cijfer-tekst">${cijferKop(g.rating)}</span>${cijferPil(g.rating, 'ga')}</div>
-    <label class="lbl"><span>Wat vond ik ervan (mag leeg)</span><textarea class="field" id="ga-notitie" rows="3"></textarea></label>
-    <h3 class="cat">Platforms</h3>
-    <div class="items">${platformRijen(g.platforms, 'ga-pf')}</div>
+    ${film ? `<div class="lbl"><span>Voor wie</span>${kiesPil('ga-wie', [[SAMEN, 'Samen'], ['mij', 'Mij']], g.wie, 'Voor wie')}</div>` : ''}
+    <div class="lbl"><span>Status</span>${kiesPil('ga-status', Object.entries(s.status), g.status, 'Status')}</div>
+    <div class="lbl" id="ga-cijfer" hidden><span id="cijfer-tekst">${cijferKop(g.rating)}</span>${cijferPil(g.rating, 'ga')}</div>
+    <label class="lbl" id="ga-vond" hidden><span>Wat vond ik ervan (mag leeg)</span><textarea class="field" id="ga-notitie" rows="3"></textarea></label>
+    ${film ? '' : `<h3 class="cat">Platforms</h3>
+    <div class="items">${platformRijen(g.platforms, 'ga-pf')}</div>`}
     <div class="acts"><button type="button" class="btn wide" data-act="game-bewaar">Toevoegen</button></div>`;
   $('#venster .sheet').scrollTop = 0;
-  cijferInBeeld();
   if (zelf) $('#ga-naam').focus();
 }
 function bewaarGame() {
-  const g = S.nieuwGame;
+  const g = S.nieuwGame, film = S.wikiSoort === 'film', wie = film && g.wie === SAMEN ? SAMEN : ik();
   if ($('#ga-naam')) { g.naam = $('#ga-naam').value.trim(); g.plaatje = $('#ga-plaatje').value.trim(); }
   if (!g.naam) return melding('Vul een naam in.');
-  if (!g.platforms.length) return melding('Vink minstens één platform aan.');
-  const t = { id: 't' + nieuwId(), soort: 'game', naam: g.naam, plaatje: g.plaatje, status: g.status, rating: g.rating, platform: g.platforms.slice().sort(opPlatform).join(', '),
-    notitie: $('#ga-notitie').value.trim(), bronId: g.bronId, jaar: g.jaar, toegevoegd: Date.now(), gewijzigd: Date.now() };
+  if (!film && gehad(g.status) && !g.platforms.length) return melding('Vink minstens één platform aan.');
+  if (film && g.bronId && wikiMetBron(g.bronId, 'film').some(t => t.wie === wie)) return melding(`Staat al bij ${wie === SAMEN ? 'Samen' : 'Mij'}.`);
+  const notitie = gehad(g.status) ? $('#ga-notitie').value.trim() : '', cijfer = gehad(g.status) ? g.rating : '';
+  const t = { id: 't' + nieuwId(), soort: S.wikiSoort, naam: g.naam, plaatje: g.plaatje, status: g.status, rating: film ? '' : cijfer, notitie: film ? '' : notitie,
+    platform: g.platforms.slice().sort(opPlatform).join(', '), bronId: g.bronId, jaar: g.jaar, wie, gezienIn: film && g.status === 'finished' ? new Date().getFullYear() : '', toegevoegd: Date.now(), gewijzigd: Date.now() };
   sluitSheet();
+  if (film) S.filmWie = g.wie;
   S.titelOpen = t.id; S.swipeOpen = null;
   bewaar('titels', [t]);
+  if (film && (cijfer !== '' || notitie)) bewaarOordeel(t, { cijfer, notitie });
   $('#scroller').scrollTop = 0;
   melding(`${t.naam} toegevoegd.`);
+  haalUit();
 }
 /** Plaatje kiezen: de covers die Wikipedia bij deze naam vindt, of een eigen link. */
 async function openGamePlaatjes(id) {
@@ -886,7 +1059,7 @@ async function openGamePlaatjes(id) {
     <div class="posters" id="plaatjes">${'<span class="skelet"></span>'.repeat(3)}</div>
     <div class="group">${navRij('plaatje-link', 'plaatje', 'Eigen link plakken', id)}</div>`);
   try {
-    const r = (await zoekWikipedia(t.naam)).filter(x => x.plaatje);
+    const r = (await zoekWikipedia(t.naam, t.soort)).filter(x => x.plaatje);
     if (S.plaatjeVoor !== id || !$('#plaatjes')) return;
     if (!r.length) { $('#plaatjes').outerHTML = '<p class="note">Geen covers gevonden op Wikipedia.</p>'; return; }
     $('#plaatjes').innerHTML = r.slice(0, 9).map(x => `<button type="button" class="p${x.plaatje === t.plaatje ? ' gekozen' : ''}" data-act="plaatje-zet" data-url="${esc(x.plaatje)}" aria-pressed="${x.plaatje === t.plaatje}" aria-label="Cover van ${esc(x.naam)}">
@@ -896,13 +1069,10 @@ async function openGamePlaatjes(id) {
   }
 }
 
-/* ---------- Boeken: lijst van gelezen boeken ----------
-   Gelezen, Gestopt of Wil lezen (je kiest zelf). Per type (kopje), op cijfer.
+/* ---------- Boeken: zoeken, types en toevoegen ----------
+   Wil ik lezen, Nu lezen, Gelezen of Gestopt (je kiest zelf).
    Zoeken via Google Books, live via het loket (Apps Script, sleutel in BOOKS_KEY); in de preview direct, met Open Library als reserve.
    Het type komt uit de categorie van Google Books, vertaald; zelf te wijzigen. */
-const BOEK_STATUSSEN = [['finished', 'Gelezen'], [GESTOPT, 'Gestopt'], ['towatch', 'Wil lezen']];
-const boekStatusNaam = id => (BOEK_STATUSSEN.find(a => a[0] === id) || BOEK_STATUSSEN[0])[1];
-const BOEK_FILTERS = [['alles', 'Alles'], ['finished', 'Gelezen'], [GESTOPT, 'Gestopt']];
 const boekTitels = () => D().titels.filter(t => t.soort === 'boek');
 const boekMetBron = id => boekTitels().find(t => t.boekId && t.boekId === id);
 /** Hoofdcategorieën van Google Books (BISAC) in het Nederlands. Onbekend: de categorie zoals hij is. */
@@ -928,90 +1098,6 @@ const opType = (a, b) => a.localeCompare(b, 'nl', { sensitivity: 'base' });
 const alleTypes = () => [...new Set(boekTitels().map(typeVan).filter(Boolean))].sort(opType);
 const https = u => String(u || '').replace(/^http:/, 'https:').replace(/&edge=curl/, '');
 
-function tekenBoeken() {
-  if (S.titelOpen) return tekenBoek();
-  if (S.boekLijst === 'wil') return tekenWilLezen();
-  zetKop('Boeken');
-  $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Boek toevoegen');
-  const zoekt = S.boekZoek != null, nWil = boekTitels().filter(t => statusVan(t) === 'towatch').length;
-  $('#topextra').innerHTML = `<button type="button" class="round" data-act="boek-wil" aria-label="Wil lezen${nWil ? ', ' + nWil : ''}">${ico('bladwijzer')}</button>
-    <button type="button" class="round${zoekt ? ' aan' : ''}" data-act="boek-zoek" aria-pressed="${zoekt}" aria-label="${zoekt ? 'Zoeken sluiten' : 'Zoek in je boeken'}">${ico('zoeken')}</button>`;
-  if (zoekt) {
-    const had = document.activeElement && document.activeElement.id === 'bs-zoek';
-    $('#headerextra').innerHTML = `<div class="add"><span class="zoekveld"><input class="field" type="search" id="bs-zoek" value="${esc(S.boekZoek)}" placeholder="Zoek in je boeken" autocomplete="off" enterkeyhint="search" aria-label="Zoek in je boeken"></span></div>`;
-    if (had) $('#bs-zoek').focus();
-    return tekenBoekTreffers();
-  }
-  const ts = boekTitels().filter(t => statusVan(t) !== 'towatch');
-  if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Nog geen boeken</strong>Tik onderin op + om een boek toe te voegen dat je hebt gelezen.</div>`; return; }
-  const groep = { alles: ts, finished: ts.filter(t => !isGestopt(t)), [GESTOPT]: ts.filter(isGestopt) };
-  const f = groep[S.boekFilter] ? S.boekFilter : 'alles';
-  $('#headerextra').innerHTML = `<div class="keuzepil" role="group" aria-label="Filter">${BOEK_FILTERS.map(([id, n]) => `<button type="button"${id === f ? ' class="gekozen"' : ''} aria-pressed="${id === f}" data-act="boek-filter" data-id="${id}">${n} <span class="n${groep[id].length ? '' : ' leeg'}">${groep[id].length}</span></button>`).join('')}</div>`;
-  const lijst = groep[f];
-  if (!lijst.length) {
-    $('#main').innerHTML = f === GESTOPT ? `<div class="empty"><strong>Nergens mee gestopt</strong>Boeken waarmee je bent gestopt staan hier.</div>`
-      : `<div class="empty"><strong>Nog niets gelezen</strong>Boeken die je hebt gelezen staan hier.</div>`;
-    return;
-  }
-  const metCijfer = lijst.filter(heeftCijfer), gem = metCijfer.length ? cijferTekst(metCijfer.reduce((s, t) => s + getal(t.rating), 0) / metCijfer.length) : '–';
-  const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
-  const eerste = f === 'alles' ? kern(lijst.length, 'boeken') : kern(lijst.length, boekStatusNaam(f).toLowerCase(), stKleur(f));
-  let h = `<div class="getallen">${eerste}${kern(gem, 'gemiddeld')}</div>`;
-  const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [f === 'alles' && isGestopt(t) ? 'Gestopt' : '', t.schrijver].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
-  // Kopjes per type, alfabetisch; zonder type als laatste
-  const volgorde = alleTypes().filter(x => lijst.some(t => typeVan(t) === x)).concat(lijst.some(t => !typeVan(t)) ? [''] : []);
-  volgorde.forEach(x => { h += `<h3 class="cat">${esc(x || 'Zonder type')}</h3><div class="items">${lijst.filter(t => typeVan(t) === x).sort(opCijfer).map(rij).join('')}</div>`; });
-  $('#main').innerHTML = h;
-}
-/** Wil lezen (subpagina): posterraster, laatst toegevoegd eerst. */
-function tekenWilLezen() {
-  zetKop('Wil lezen', 'Boeken');
-  $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Boek toevoegen');
-  const lijst = boekTitels().filter(t => statusVan(t) === 'towatch').sort(opRecent);
-  if (!lijst.length) { $('#main').innerHTML = `<div class="empty"><strong>Niets op je lijstje</strong>Voeg een boek toe met Wil lezen en het staat hier.</div>`; return; }
-  $('#main').innerHTML = `<div class="posters">${lijst.map(t => `<button type="button" class="p" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span class="p-naam">${esc(t.naam)}</span>${t.schrijver ? `<span class="pmeta">${esc(t.schrijver)}</span>` : ''}</button>`).join('')}</div>`;
-}
-/** Zoeken in je eigen boeken (ook Wil lezen): op titel en schrijver, A–Z. */
-function tekenBoekTreffers() {
-  const q = zoekKern(S.boekZoek).trim();
-  const ts = boekTitels().filter(t => !q || zoekKern(t.naam + ' ' + (t.schrijver || '')).includes(q)).sort(opNaam);
-  if (!ts.length) {
-    $('#main').innerHTML = `<div class="empty"><strong>Niets gevonden</strong>Zoek online om het toe te voegen.<br><button type="button" class="btn" data-act="boek-online">Zoek online</button></div>`;
-    return;
-  }
-  const naamHtml = n => {
-    const i = q ? zoekKern(n).indexOf(q) : -1;
-    return i < 0 || zoekKern(n).length !== n.length ? esc(n) : esc(n.slice(0, i)) + `<b>${esc(n.slice(i, i + q.length))}</b>` + esc(n.slice(i + q.length));
-  };
-  const rij = t => {
-    const st = statusVan(t), meta = [st === 'finished' ? '' : boekStatusNaam(isGestopt(t) ? GESTOPT : st), t.schrijver].filter(Boolean).join(' · ');
-    return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span><span class="pname">${naamHtml(t.naam)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</span>${cijferChip(t)}</div>`);
-  };
-  $('#main').innerHTML = `${q ? '' : '<h3 class="cat">Op naam</h3>'}<div class="items">${ts.map(rij).join('')}</div>`;
-}
-/** Detailpagina: omslag, status, cijfer, type en wat je ervan vond. */
-function tekenBoek() {
-  const t = titel(S.titelOpen), st = isGestopt(t) ? GESTOPT : statusVan(t), wil = st === 'towatch';
-  zetKop(t.naam, S.boekLijst === 'wil' ? 'Wil lezen' : 'Boeken');
-  const meta = [t.schrijver, t.jaar].filter(Boolean).join(' · ');
-  let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="boek-plaatje" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
-    <div><span class="chip">${boekStatusNaam(st)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
-  h += `<div class="group">
-    ${wil ? '' : `<button type="button" class="item" data-act="rating-open" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">Jouw cijfer</span>${cijferChip(t)}<span class="chevr"></span></span></button>`}
-    <button type="button" class="item" data-act="boek-type" data-id="${t.id}"><span class="check zonder-voor"><span class="pname">Type</span><span class="getal">${esc(typeVan(t) || '–')}</span><span class="chevr"></span></span></button>
-  </div>`;
-  h += `<h3 class="cat">Wat vond ik ervan</h3><div class="items">${t.notitie
-    ? `<button type="button" class="item" data-act="game-notitie" data-id="${t.id}"><span class="check zonder-voor tekst"><span class="rij-tekst">${tekstMetRegels(t.notitie)}</span></span></button>`
-    : actieRij('game-notitie', t.id, 'Notitie schrijven')}</div>`;
-  const naar = (status, icoon, tekst) => `<button type="button" class="nav-row" data-act="boek-status" data-id="${t.id}" data-status="${status}"><span class="ico" style="--c:${stKleur(status)}">${ico(icoon)}</span><span class="lbltxt">${tekst}</span><span></span></button>`;
-  h += `<div class="group">
-    ${navRij('titel-naam', 'potlood', 'Naam wijzigen', t.id)}
-    ${navRij('boek-plaatje', 'plaatje', 'Plaatje kiezen', t.id)}
-    ${st === 'finished' ? naar(GESTOPT, 'ontkoppel', 'Zet op Gestopt') : naar('finished', 'vinkje', wil ? 'Gelezen' : 'Toch gelezen')}
-    ${actieRij('titel-weg', t.id, 'Verwijder', true)}
-  </div>`;
-  $('#main').innerHTML = h;
-}
 /** Type kiezen: de types die je al gebruikt (tik = kiezen), of een ander. */
 function openBoekType(id) {
   S.boekVoor = id;
@@ -1021,13 +1107,15 @@ function openBoekType(id) {
 }
 
 /* Zoeken: live via het loket (Google Books in Apps Script). In de preview direct bij Google Books; lukt dat niet, Open Library. */
+/** Alleen 2027, 2027-02 of 2027-02-23 telt als datum. */
+const datumUitBron = v => (/^\d{4}(-\d{2}){0,2}$/.test(v || '') ? v : '');
 async function zoekBoeken(q) {
-  if (window.API_MODUS) return (await LOKET('zoekBoek', q)).map(x => Object.assign(x, { plaatje: https(x.plaatje), type: typeUitCategorie(x.categorie) }));
+  if (window.API_MODUS) return (await LOKET('zoekBoek', q)).map(x => Object.assign(x, { plaatje: https(x.plaatje), type: typeUitCategorie(x.categorie), uit: datumUitBron(x.uit) }));
   try {
     const r = await fetch('https://www.googleapis.com/books/v1/volumes?maxResults=15&printType=books&country=NL&q=' + encodeURIComponent(q));
     if (!r.ok) throw new Error('Google Books ' + r.status);
     return ((await r.json()).items || []).map(v => { const i = v.volumeInfo || {}, img = i.imageLinks || {};
-      return { boekId: v.id, naam: i.title || '', schrijver: (i.authors || []).join(', '), jaar: String(i.publishedDate || '').slice(0, 4),
+      return { boekId: v.id, naam: i.title || '', schrijver: (i.authors || []).join(', '), jaar: String(i.publishedDate || '').slice(0, 4), uit: datumUitBron(i.publishedDate),
         plaatje: https(img.thumbnail || img.smallThumbnail), type: typeUitCategorie((i.categories || [])[0]) }; });
   } catch (e) {
     const r = await fetch('https://openlibrary.org/search.json?limit=15&fields=key,title,author_name,first_publish_year,cover_i,subject&q=' + encodeURIComponent(q));
@@ -1056,33 +1144,32 @@ function zoekBoekInvoer(q) {
       if (vraag !== S.boekQ || !$('#ac')) return;
       S.boekResultaten = r;
       $('#ac').innerHTML = (r.length ? '' : `<p class="note">Niets gevonden voor “${esc(vraag)}”.</p>`) + boekZelfRij(r.map(x => {
-        const al = boekMetBron(x.boekId), st = al && (isGestopt(al) ? GESTOPT : statusVan(al));
+        const al = boekMetBron(x.boekId);
         return `<button type="button" class="item" data-act="boek-kies" data-id="${esc(x.boekId)}"><span class="check met-poster">${posterHtml(x)}${rijTekst(x.naam, [x.schrijver, x.jaar].filter(Boolean).join(' · '))}
-          ${al ? `<span class="chip" style="--c:${stKleur(st)}">${esc(boekStatusNaam(st))}</span>` : ''}</span></button>`;
+          ${al ? `<span class="chip" style="--c:${stKleur(statusVan(al))}">${esc(naamStatus(al))}</span>` : ''}</span></button>`;
       }).join(''));
     } catch (e) {
       if (vraag === S.boekQ && $('#ac')) $('#ac').innerHTML = `<p class="note">Zoeken lukt even niet (${esc(e.message)}).</p>` + boekZelfRij();
     }
   }, 400);
 }
-/** Toevoegen: status, cijfer (niet bij Wil lezen), type en wat je ervan vond. x leeg = zelf toevoegen. */
+/** Toevoegen: status, cijfer (pas als je het gehad hebt), type en wat je ervan vond. x leeg = zelf toevoegen. */
 function openBoekAfronden(x) {
   const zelf = !x;
-  S.nieuwBoek = Object.assign({ naam: '', schrijver: '', plaatje: '', boekId: '', jaar: '', type: '', status: S.boekLijst === 'wil' ? 'towatch' : 'finished', rating: '' }, x || {});
+  S.nieuwBoek = Object.assign({ naam: '', schrijver: '', plaatje: '', boekId: '', jaar: '', uit: '', type: '', status: 'towatch', rating: '' }, x || {});
   const b = S.nieuwBoek;
   $('#venster .sheet').classList.remove('vast');
   $('#venster-inhoud').innerHTML = `<h4>${zelf ? 'Zelf toevoegen' : esc(b.naam)}</h4>
     ${zelf ? `<label class="lbl"><span>Titel</span><input class="field" id="ba-naam" value="${esc(S.boekQ || '')}" autocomplete="off"></label>
       <label class="lbl"><span>Schrijver</span><input class="field" id="ba-schrijver" autocomplete="off"></label>
       <label class="lbl"><span>Plaatje (link, mag leeg)</span><input class="field" id="ba-plaatje" type="url" autocomplete="off" placeholder="https://"></label>` : ''}
-    <div class="lbl"><span>Status</span>${kiesPil('ba-status', BOEK_STATUSSEN, b.status, 'Status')}</div>
-    <div class="lbl" id="ba-cijfer"${b.status === 'towatch' ? ' hidden' : ''}><span id="cijfer-tekst">${cijferKop(b.rating)}</span>${cijferPil(b.rating, 'ba')}</div>
+    <div class="lbl"><span>Status</span>${kiesPil('ba-status', Object.entries(SOORTEN.boeken.status), b.status, 'Status')}</div>
+    <div class="lbl" id="ba-cijfer" hidden><span id="cijfer-tekst">${cijferKop(b.rating)}</span>${cijferPil(b.rating, 'ba')}</div>
     <label class="lbl"><span>Type</span><input class="field" id="ba-type" value="${esc(b.type)}" list="ba-types" autocomplete="off" placeholder="Bijvoorbeeld Zelfhulp"></label>
     <datalist id="ba-types">${alleTypes().map(x => `<option value="${esc(x)}">`).join('')}</datalist>
-    <label class="lbl" id="ba-vond"${b.status === 'towatch' ? ' hidden' : ''}><span>Wat vond ik ervan (mag leeg)</span><textarea class="field" id="ba-notitie" rows="3"></textarea></label>
+    <label class="lbl" id="ba-vond" hidden><span>Wat vond ik ervan (mag leeg)</span><textarea class="field" id="ba-notitie" rows="3"></textarea></label>
     <div class="acts"><button type="button" class="btn wide" data-act="boek-bewaar">Toevoegen</button></div>`;
   $('#venster .sheet').scrollTop = 0;
-  cijferInBeeld();
   if (zelf) $('#ba-naam').focus();
 }
 function bewaarBoek() {
@@ -1090,8 +1177,8 @@ function bewaarBoek() {
   if ($('#ba-naam')) { b.naam = $('#ba-naam').value.trim(); b.schrijver = $('#ba-schrijver').value.trim(); b.plaatje = $('#ba-plaatje').value.trim(); }
   if (!b.naam) return melding('Vul een titel in.');
   const type = $('#ba-type').value.trim();
-  const t = { id: 't' + nieuwId(), soort: 'boek', naam: b.naam, schrijver: b.schrijver, plaatje: b.plaatje, status: b.status, rating: b.status === 'towatch' ? '' : b.rating,
-    type: type ? hoofdletter(type) : '', notitie: $('#ba-notitie').value.trim(), boekId: b.boekId, jaar: b.jaar, toegevoegd: Date.now(), gewijzigd: Date.now() };
+  const t = { id: 't' + nieuwId(), soort: 'boek', naam: b.naam, schrijver: b.schrijver, plaatje: b.plaatje, status: b.status, rating: gehad(b.status) ? b.rating : '',
+    type: type ? hoofdletter(type) : '', notitie: gehad(b.status) ? $('#ba-notitie').value.trim() : '', boekId: b.boekId, jaar: b.jaar, uit: b.uit || '', wie: ik(), toegevoegd: Date.now(), gewijzigd: Date.now() };
   sluitSheet();
   S.titelOpen = t.id; S.swipeOpen = null;
   bewaar('titels', [t]);
@@ -1329,7 +1416,8 @@ function openSheet(html, vast) {
   $('#venster').hidden = false;
   const s = $('#venster .sheet'); s.scrollTop = 0; s.focus();
 }
-function sluitSheet() { $('#venster').hidden = true; S.zoekDoel = null; }
+/** Venster dicht; wat erop wachtte (S.naSheet, zoals een melding) komt daarna pas. */
+function sluitSheet() { $('#venster').hidden = true; S.zoekDoel = null; const f = S.naSheet; S.naSheet = null; if (f) f(); }
 /** Bevestigen (Syztem V2) in plaats van confirm(). */
 function bevestig(tekst, knop = 'Verwijder', gevaar = true) {
   return new Promise(klaar => {
@@ -1478,7 +1566,7 @@ function bewaarReeks(titelId) {
   D().delen.push(...delen);
   bel('bewaar', 'delen', delen);
   bewaar('titels', [t]);
-  S.lijst = null;
+  S.sub = null;
   openTitel(id);
   melding(`${naam} toegevoegd.`);
 }
@@ -1538,7 +1626,7 @@ function bewaarZelf() {
   D().delen.push(d);
   bel('bewaar', 'delen', [d]);
   bewaar('titels', [{ id, soort: 'anime', naam, plaatje: ($('#zf-plaatje') || {}).value || '', status: '', rating: '', toegevoegd: Date.now(), gewijzigd: Date.now() }]);
-  S.lijst = null;
+  S.sub = null;
   openTitel(id);
   melding(`${naam} toegevoegd.`);
 }
@@ -1548,7 +1636,7 @@ function openRating(id) {
   tekenRating();
 }
 function tekenRating() {
-  const r = titel(S.ratingVoor).rating, leeg = r === '' || r == null;
+  const r = mijnOordeel(titel(S.ratingVoor)).cijfer, leeg = r === '' || r == null;
   const p = $('#venster').hidden ? null : $('#venster [data-cijferpil]'), oud = p ? p.scrollLeft : null;
   const html = `<h4 id="cijfer-tekst">${cijferKop(r)}</h4>
     ${cijferPil(r, 'rating')}
@@ -1557,7 +1645,7 @@ function tekenRating() {
   cijferInBeeld(oud);
 }
 function zetRating(waarde) {
-  bewaar('titels', [{ id: S.ratingVoor, rating: waarde }]);
+  bewaarOordeel(titel(S.ratingVoor), { cijfer: waarde });
   tekenRating();
 }
 function openDeelWijzig(id) {
@@ -1581,8 +1669,17 @@ function openTitel(id) {
 /* ================= Acties ================= */
 const ACTIES = {
   tab: b => { sluitVeeg(); wissel(b.dataset.tab); },
-  terug: () => { if (S.titelOpen) S.titelOpen = null; else if (S.tab === 'boeken') S.boekLijst = null; else if (S.tab === 'games') S.gameLijst = null; else S.lijst = (LIJSTEN[S.lijst] || {}).ouder || null; teken(); $('#scroller').scrollTop = 0; },
-  'lijst-open': (b, id) => { S.lijst = id; teken(); $('#scroller').scrollTop = 0; },
+  terug: () => { if (S.titelOpen) S.titelOpen = null; else S.sub = S.sub === 'groep' ? 'coll' : null; teken(); $('#scroller').scrollTop = 0; },
+  'sub-open': (b, id) => { S.sub = id; S.zoek = null; teken(); $('#scroller').scrollTop = 0; },
+  'groep-open': (b, id) => { S.sub = 'groep'; S.groep = id; teken(); $('#scroller').scrollTop = 0; },
+  'film-wie': (b, id) => { S.filmWie = id; if (S.sub === 'groep') S.sub = 'coll'; teken(); $('#scroller').scrollTop = 0; },
+  'zoek-wissel': () => { S.zoek = S.zoek == null ? '' : null; teken(); if (S.zoek != null) $('#lz-zoek').focus(); },
+  'zoek-online': () => {
+    const q = S.zoek || '';
+    ACTIES['toevoeg-open']();
+    const veld = $('#venster input[type=search]');
+    veld.value = q; veld.dispatchEvent(new Event('input', { bubbles: true }));
+  },
   'plus-een': (b, id) => {
     const d = D().delen.find(x => x.id === id), t = titel(d.titelId), oud = getal(d.gezien), n = Math.min(beschikbaar(d), oud + 1);
     if (n === oud) return;
@@ -1594,7 +1691,7 @@ const ACTIES = {
     if (statusVan(titel(d.titelId)) === status) melding(`Afl. ${n} gezien.`, 'Ongedaan maken', () => bewaarDelen(d.titelId, [{ id, gezien: oud }]));
   },
   sluit: sluitSheet,
-  'toevoeg-open': () => S.tab === 'games' ? openGameZoeken() : S.tab === 'boeken' ? openBoekZoeken() : openZoeken(),
+  'toevoeg-open': () => S.tab === 'anime' ? openZoeken() : S.tab === 'boeken' ? openBoekZoeken() : openGameZoeken(),
   'titel-open': (b, id) => { S.titelOpen = id; S.swipeOpen = null; teken(); $('#scroller').scrollTop = 0; },
   'vondst-toevoeg': (b, id) => voegVondstToe(Number(id)),
   'vondst-negeer': (b, id) => negeerVondst(Number(id)),
@@ -1605,10 +1702,12 @@ const ACTIES = {
   'plaatje-link': async (b, id) => { const t = titel(id); const n = await vraagTekst('Link naar plaatje', t.plaatje, 'https://'); if (n === null) return; sluitSheet(); bewaar('titels', [{ id, plaatje: n }]); },
   'titel-weg': async (b, id) => {
     sluitVeeg(); const t = titel(id);
-    if (!(await bevestig(t.soort !== 'anime' ? `${t.naam} verwijderen?` : `${t.naam} verwijderen? Ook alles wat je hebt afgevinkt is dan weg.`))) return;
+    if (!(await bevestig(t.wie === SAMEN ? `${t.naam} verwijderen? Hij staat bij Samen en gaat bij jullie allebei weg.` : t.soort !== 'anime' ? `${t.naam} verwijderen?` : `${t.naam} verwijderen? Ook alles wat je hebt afgevinkt is dan weg.`))) return;
     const ids = delenVan(id).map(d => d.id);
     S.titelOpen = null;
-    bel('verwijder', 'delen', ids); D().delen = D().delen.filter(d => !ids.includes(d.id));
+    if (D().cijfers) D().cijfers = D().cijfers.filter(c => c.titelId !== id);   // het loket ruimt ze ook op
+    if (ids.length) bel('verwijder', 'delen', ids);
+    D().delen = D().delen.filter(d => !ids.includes(d.id));
     verwijder('titels', [id]);
     melding(`${t.naam} verwijderd.`);
   },
@@ -1664,7 +1763,6 @@ const ACTIES = {
     if (!(await bevestig(`${deelNaam(d, seizoenenVan(d.titelId).indexOf(d))} verwijderen?`))) return;
     verwijder('delen', [id]);
   },
-  'coll-filter': (b, id) => { S.collFilter = id; teken(); },
   'kies-media': (b, id) => kiesMedia(Number(id)),
   'reeks-vink': b => { const aan = b.classList.toggle('on'); b.setAttribute('aria-pressed', aan); },
   'reeks-bewaar': (b, id) => bewaarReeks(id || null),
@@ -1672,26 +1770,15 @@ const ACTIES = {
   'zelf-bewaar': bewaarZelf,
   'zf-soort': (b, id) => { S.zelfSoort = id; $$('#zf-soort button').forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); }); },
   taal: (b, id) => bewaar('instellingen', [{ id: 'taal', waarde: id }]),
-  // Games
-  'game-lijst': (b, id) => { S.gameLijst = id; teken(); $('#scroller').scrollTop = 0; },
-  'game-zoek': () => {
-    S.gameZoek = S.gameZoek == null ? '' : null;
-    teken();
-    if (S.gameZoek != null) $('#gs-zoek').focus();
-  },
-  'game-wiki': () => {
-    const q = S.gameZoek || '';
-    openGameZoeken();
-    $('#gm-zoek').value = q;
-    zoekGameInvoer(q);
-  },
+  // Games en films
   'game-kies': (b, id) => {
-    const al = gameMetBron(id);
-    if (al) { sluitSheet(); S.titelOpen = al.id; teken(); return melding('Staat al in je lijst.'); }
-    openGameAfronden((S.gameResultaten || []).find(x => String(x.bronId) === id));
+    const al = wikiMetBron(id, S.wikiSoort)[0];
+    if (al && S.wikiSoort === 'game') { sluitSheet(); S.titelOpen = al.id; teken(); return melding('Staat al in je lijst.'); }
+    openGameAfronden((S.gameResultaten || []).find(x => String(x.bronId) === id));   // een film mag bij Samen én bij Mij staan
   },
   'game-zelf': () => openGameAfronden(null),
-  'ga-afloop': (b, id) => { S.nieuwGame.status = id; zetGekozen(b); },
+  'ga-status': (b, id) => { S.nieuwGame.status = id; zetGekozen(b); $('#ga-cijfer').hidden = $('#ga-vond').hidden = !gehad(id); if (gehad(id)) cijferInBeeld(); },
+  'ga-wie': (b, id) => { S.nieuwGame.wie = id; zetGekozen(b); },
   'ga-pf': (b, p) => { const g = S.nieuwGame; g.platforms = wisselRij(b) ? g.platforms.concat(p) : g.platforms.filter(x => x !== p); },
   'game-bewaar': bewaarGame,
   'game-plaatje': (b, id) => openGamePlaatjes(id),
@@ -1728,25 +1815,40 @@ const ACTIES = {
     if (games.length) melding(`${p} weggehaald.`);
     else melding(`${p} weggehaald.`, 'Ongedaan maken', () => bewaarPlatforms(oud));
   },
-  'game-notitie': (b, id) => { S.gameVoor = id; openSheet(`<h4>Wat vond ik ervan</h4><textarea class="field" id="gn-tekst" rows="6">${esc(titel(id).notitie)}</textarea>
-    <div class="acts"><button type="button" class="btn wide" data-act="game-notitie-bewaar">Opslaan</button></div>`); $('#gn-tekst').focus(); },
-  'game-notitie-bewaar': () => { const id = S.gameVoor, tekst = $('#gn-tekst').value.trim(); sluitSheet(); bewaar('titels', [{ id, notitie: tekst, gewijzigd: Date.now() }]); },
-  // Boeken
-  'boek-filter': (b, id) => { S.boekFilter = id; teken(); },
-  'boek-wil': () => { S.boekLijst = 'wil'; S.boekZoek = null; teken(); $('#scroller').scrollTop = 0; },
-  'boek-zoek': () => {
-    S.boekZoek = S.boekZoek == null ? '' : null;
-    teken();
-    if (S.boekZoek != null) $('#bs-zoek').focus();
+  notitie: (b, id) => { S.gameVoor = id; openSheet(`<h4>Wat vond ik ervan</h4><textarea class="field" id="gn-tekst" rows="6">${esc(mijnOordeel(titel(id)).notitie)}</textarea>
+    <div class="acts"><button type="button" class="btn wide" data-act="notitie-bewaar">Opslaan</button></div>`); $('#gn-tekst').focus(); },
+  'notitie-bewaar': () => { const t = titel(S.gameVoor), notitie = $('#gn-tekst').value.trim(); sluitSheet(); bewaarOordeel(t, { notitie }); },
+  klaar: (b, id) => zetStatus(id, 'finished'),
+  'status-zet': (b, id) => zetStatus(id, b.dataset.status),
+  'uit-wijzig': async (b, id) => {
+    const v = await vraagTekst('Wanneer komt het uit?', uitInvoer(titel(id)), '23-2-2027, 2-2027 of 2027');
+    if (v == null) return;
+    if (!v) { bewaar('titels', [{ id, uit: '', uitBron: '' }]); return haalUit(); }
+    const uit = leesDatum(v);
+    if (!uit) return melding('Dat is geen datum. Bijvoorbeeld 23-2-2027 of 2027.');
+    bewaar('titels', [{ id, uit, uitBron: 'zelf' }]);
   },
-  'boek-online': () => { const q = S.boekZoek || ''; openBoekZoeken(); $('#bk-zoek').value = q; zoekBoekInvoer(q); },
+  'gezien-in': async (b, id) => {
+    const v = await vraagTekst('In welk jaar gezien?', titel(id).gezienIn, String(new Date().getFullYear()));
+    if (v == null) return;
+    if (v && !/^(19|20)\d{2}$/.test(v)) return melding('Vul een jaar in, bijvoorbeeld 2026.');
+    bewaar('titels', [{ id, gezienIn: v ? Number(v) : '' }]);
+  },
+  'film-verplaats': (b, id) => {
+    const t = titel(id), oud = t.wie, wie = oud === SAMEN ? ik() : SAMEN, naar = wie === SAMEN ? 'Samen' : 'Mij';
+    if (t.bronId && wikiMetBron(t.bronId, 'film').some(x => x.id !== id && x.wie === wie)) return melding(`${t.naam} staat al bij ${naar}.`);
+    const zet = w => { S.filmWie = w === SAMEN ? SAMEN : 'mij'; bewaar('titels', [{ id, wie: w }]); };
+    zet(wie);
+    melding(`${t.naam} staat nu bij ${naar}.`, 'Ongedaan maken', () => zet(oud));
+  },
+  // Boeken
   'boek-kies': (b, id) => {
     const al = boekMetBron(id);
     if (al) { sluitSheet(); S.titelOpen = al.id; teken(); return melding('Staat al in je lijst.'); }
     openBoekAfronden((S.boekResultaten || []).find(x => x.boekId === id));
   },
   'boek-zelf': () => openBoekAfronden(null),
-  'ba-status': (b, id) => { S.nieuwBoek.status = id; zetGekozen(b); $('#ba-cijfer').hidden = $('#ba-vond').hidden = id === 'towatch'; if (id !== 'towatch') cijferInBeeld(); },
+  'ba-status': (b, id) => { S.nieuwBoek.status = id; zetGekozen(b); $('#ba-cijfer').hidden = $('#ba-vond').hidden = !gehad(id); if (gehad(id)) cijferInBeeld(); },
   'ba-cijfer': (b, n) => {
     S.nieuwBoek.rating = Number(n) / 10;
     zetGekozen(b);
@@ -1760,17 +1862,7 @@ const ACTIES = {
     if (n == null) return;
     sluitSheet(); bewaar('titels', [{ id, type: hoofdletter(n.trim()), gewijzigd: Date.now() }]);
   },
-  'boek-plaatje': (b, id) => openBoekPlaatjes(id),
-  'boek-status': (b, id) => {
-    const t = titel(id), oud = t.status, nieuw = b.dataset.status;
-    bewaar('titels', [{ id, status: nieuw, gewijzigd: Date.now() }]);
-    melding(`${t.naam} op ${boekStatusNaam(nieuw)} gezet.`, 'Ongedaan maken', () => bewaar('titels', [{ id, status: oud }]));
-  },
-  'game-afloop': (b, id) => {
-    const t = titel(id), was = isGestopt(t);
-    bewaar('titels', [{ id, status: was ? 'finished' : GESTOPT, gewijzigd: Date.now() }]);
-    melding(was ? `${t.naam} op Uitgespeeld gezet.` : `${t.naam} op Gestopt gezet.`, 'Ongedaan maken', () => bewaar('titels', [{ id, status: was ? GESTOPT : 'finished' }]));
-  }
+  'boek-plaatje': (b, id) => openBoekPlaatjes(id)
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -1778,7 +1870,7 @@ document.addEventListener('click', e => {
   const f = ACTIES[b.dataset.act];
   if (f) { e.preventDefault(); f(b, b.dataset.id); }
 });
-document.addEventListener('input', e => { if (e.target.id === 'al-zoek') zoekInvoer(e.target.value); if (e.target.id === 'gm-zoek') zoekGameInvoer(e.target.value); if (e.target.id === 'gs-zoek') { S.gameZoek = e.target.value; tekenGameTreffers(); } if (e.target.id === 'bk-zoek') zoekBoekInvoer(e.target.value); if (e.target.id === 'bs-zoek') { S.boekZoek = e.target.value; tekenBoekTreffers(); } });
+document.addEventListener('input', e => { if (e.target.id === 'al-zoek') zoekInvoer(e.target.value); if (e.target.id === 'gm-zoek') zoekGameInvoer(e.target.value); if (e.target.id === 'lz-zoek') { S.zoek = e.target.value; tekenTreffers(); } if (e.target.id === 'bk-zoek') zoekBoekInvoer(e.target.value); });
 document.addEventListener('change', e => {
   const id = e.target.dataset && e.target.dataset.aflInvoer;
   if (!id) return;
@@ -1786,11 +1878,10 @@ document.addEventListener('change', e => {
   bewaarDelen(d.titelId, [{ id, gezien: Math.min(beschikbaar(d), Math.max(0, Math.round(getal(e.target.value)))) }]);
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && ['al-zoek', 'gm-zoek', 'gs-zoek', 'bk-zoek', 'bs-zoek'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); }
+  if (e.key === 'Enter' && ['al-zoek', 'gm-zoek', 'lz-zoek', 'bk-zoek'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.aflInvoer) e.target.blur();
   if (e.key === 'Escape' && !$('#venster').hidden) sluitSheet();
-  else if (e.key === 'Escape' && e.target.id === 'gs-zoek') { S.gameZoek = null; teken(); }
-  else if (e.key === 'Escape' && e.target.id === 'bs-zoek') { S.boekZoek = null; teken(); }
+  else if (e.key === 'Escape' && e.target.id === 'lz-zoek') { S.zoek = null; teken(); }
 });
 
 /* ---------- Vegen naar links (Kage Syztem A5) ---------- */
