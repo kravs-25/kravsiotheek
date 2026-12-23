@@ -102,7 +102,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbzvZqn5IrCF5pv_YFCuuGQk
    Je ziet wat de eerste persoon ziet; met ?wie=… achter het adres wat de ander ziet (demo.js). Zelfde regels als het loket (Code.gs). */
 (function () {
   if (window.LOKET) return;
-  const KEY = 'kollectie-preview-v4';
+  const KEY = 'kollectie-preview-v5';
   const CDN = 'https://s4.anilist.co/file/anilistcdn/media/anime/cover/medium/';
   const EXTRA = window.DEMO_SAMEN || { namen: { ik: 'Ik' }, titels: [], cijfers: [] };
   const EERSTE = Object.keys(EXTRA.namen)[0], gevraagd = new URLSearchParams(location.search).get('wie'), IK = EXTRA.namen[gevraagd] ? gevraagd : EERSTE;
@@ -518,7 +518,8 @@ const naamStatus = t => soortVan(t).status[statusVan(t)];
 const animeTitels = () => D().titels.filter(t => t.soort === 'anime');
 const GROEP_ALLES = '*', GROEP_ZONDER = '-', PLANK_MAX = 8, NET_UIT_DAGEN = 60;
 
-/* Films zijn van samen of van jezelf (kolom wie). Ieder geeft een eigen cijfer en notitie (tabel cijfers). */
+/* Films zijn van samen of van jezelf (kolom wie). Een film van samen heeft één cijfer van jullie samen (kolom rating);
+   een eigen cijfer mag erbij en staat met je notitie in de tabel cijfers. */
 const SAMEN = 'samen';
 const ik = () => D().ik || '';
 const wieNaam = id => (D().namen || {})[id] || id;
@@ -572,11 +573,8 @@ function wilVolgorde(ts) {
 }
 
 /* ---------- Stukken die elke ingang gebruikt ---------- */
-const cijferVan = t => {
-  if (t.soort !== 'film') return t.rating;
-  const c = cijfersVan(t).map(x => x.cijfer).filter(x => x !== '' && x != null);
-  return c.length ? c.reduce((a, b) => a + getal(b), 0) / c.length : '';
-};
+/** Het cijfer dat telt in lijsten: bij een film van samen ons cijfer (kolom rating), bij een film van jezelf je eigen. */
+const cijferVan = t => t.soort === 'film' && t.wie !== SAMEN ? mijnOordeel(t).cijfer : t.rating;
 /** Cijfer als chip in de kleur van de status; geen cijfer een grijs streepje. */
 const cijferChip = (t, c = cijferVan(t)) => c !== '' && c != null
   ? `<span class="chip" style="--c:${stKleur(statusVan(t))}">${cijferTekst(c)}</span>`
@@ -589,8 +587,6 @@ function titelMeta(t) {
   const n = seizoenenVan(t.id).reduce((s, d) => s + aflTotaal(d), 0);
   return n ? `${n} afl.` : '';
 }
-/** Bij een film van samen: ieders cijfer. */
-const cijfersTekst = t => t.wie === SAMEN ? cijfersVan(t).filter(c => c.cijfer !== '' && c.cijfer != null).map(c => `${wieNaam(c.wie)} ${cijferTekst(c.cijfer)}`).join(' · ') : '';
 const titelRij = (t, meta, rechts) => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, meta)}${rechts}</div>`);
 const tijdlijn = rijen => `<div class="tijdlijn" style="--c:${stKleur('waiting')}">${rijen.map(({ t, k, meta }) => `<div class="tl-rij"><div class="tl-datum${k.datum.exact ? '' : ' vaag'}"><b>${esc(k.datum.groot)}</b>${k.datum.klein ? `<i>${esc(k.datum.klein)}</i>` : ''}</div>
     <div class="items"><button type="button" class="item" data-act="titel-open" data-id="${t.id}"><span class="check met-poster">${posterHtml(t)}${rijTekst(t.naam, meta)}${k.datum.binnenkort ? '<span class="chip vol">deze week</span>' : ''}</span></button></div></div>`).join('')}</div>`;
@@ -705,7 +701,7 @@ function tekenGroep() {
   if (!g || !g.length) { S.sub = 'coll'; return tekenCollectie(); }
   zetKop(subNaam(), 'Collectie');
   $('#headerextra').innerHTML = wiePil();
-  const meta = t => [isGestopt(t) && S.groep !== 'gestopt' ? 'Gestopt' : '', S.tab === 'anime' || (S.tab === 'games' && S.groep !== GROEP_ALLES) ? '' : cijfersTekst(t) || titelMeta(t)].filter(Boolean).join(' · ');
+  const meta = t => [isGestopt(t) && S.groep !== 'gestopt' ? 'Gestopt' : '', S.tab === 'anime' || (S.tab === 'games' && S.groep !== GROEP_ALLES) ? '' : titelMeta(t)].filter(Boolean).join(' · ');
   $('#main').innerHTML = `<div class="items">${g.slice().sort(opCijfer).map(t => titelRij(t, meta(t), cijferChip(t))).join('')}</div>`;
 }
 
@@ -861,8 +857,9 @@ function tekenDetail() {
   let h = `<div class="titel-met-lead met-poster" style="--c:${stKleur(st)}"><button type="button" class="poster-knop" data-act="${t.soort === 'boek' ? 'boek-plaatje' : 'game-plaatje'}" data-id="${t.id}" aria-label="Plaatje kiezen">${posterHtml(t, 'groot')}</button>
     <div>${samen ? `<span class="chips"><span class="chip">${naamStatus(t)}</span><span class="chip" style="--c:var(--muted)">Samen</span></span>` : `<span class="chip">${naamStatus(t)}</span>`}${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</div></div>`;
   h += `<div class="group">
-    ${wil ? '' : rij('rating-open', 'Jouw cijfer', cijferChip(t, mij.cijfer))}
-    ${wil || !samen ? '' : Object.keys(D().namen || {}).filter(w => w !== ik()).map(w => `<div class="item"><div class="check zonder-voor"><span class="pname">${esc(wieNaam(w))}</span>${cijferChip(t, (cijfersVan(t).find(c => c.wie === w) || {}).cijfer)}</div></div>`).join('')}
+    ${wil || !samen ? '' : rij('rating-ons', 'Ons cijfer', cijferChip(t))}
+    ${wil ? '' : rij('rating-open', 'Jouw cijfer', cijferChip(t, mij.cijfer ?? ''))}
+    ${wil || !samen ? '' : cijfersVan(t).filter(c => c.wie !== ik() && c.cijfer !== '' && c.cijfer != null).map(c => `<div class="item"><div class="check zonder-voor"><span class="pname">${esc(wieNaam(c.wie))}</span>${cijferChip(t, c.cijfer)}</div></div>`).join('')}
     ${wil ? rij('uit-wijzig', isUit(t) ? 'Uitgekomen' : 'Komt uit', waarde(uitTekst(t))) : ''}
     ${t.soort === 'game' ? rij('game-platform', platformsVan(t).length > 1 ? 'Platforms' : 'Platform', waarde(platformsVan(t).join(' · '))) : ''}
     ${t.soort === 'boek' ? rij('boek-type', 'Type', waarde(typeVan(t))) : ''}
@@ -892,9 +889,9 @@ function zetStatus(id, nieuw) {
   if (t.soort === 'film' && nieuw === 'finished' && !t.gezienIn) w.gezienIn = new Date().getFullYear();
   bewaar('titels', [w]);
   const meld = () => melding(`${t.naam}: ${soortVan(t).status[nieuw]}.`, 'Ongedaan maken', () => bewaar('titels', [oud]));
-  const c = mijnOordeel(titel(id)).cijfer;
+  const c = cijferVan(t), ons = t.wie === SAMEN;
   if (nieuw !== 'finished' || (c !== '' && c != null)) return meld();
-  openRating(id);
+  openRating(id, ons);
   S.naSheet = meld;   // anders ligt de melding over het cijfer heen
 }
 
@@ -1003,7 +1000,7 @@ function cijferPil(r, act) {
   for (let n = 10; n <= 100; n++) h += `<button type="button"${n === w ? ' class="gekozen"' : ''} aria-pressed="${n === w}" data-act="${act}-cijfer" data-id="${n}">${cijferVast(n)}</button>`;
   return `<div class="keuzepil in-venster" data-cijferpil role="group" aria-label="Jouw cijfer">${h}</div>`;
 }
-const cijferKop = r => 'Jouw cijfer' + (r === '' || r == null ? '' : ': ' + cijferTekst(r));
+const cijferKop = (r, ons) => (ons ? 'Ons cijfer' : 'Jouw cijfer') + (r === '' || r == null ? '' : ': ' + cijferTekst(r));
 /** Na het tekenen: dezelfde schuifstand als net, anders het gekozen cijfer (of 7,0) in het midden. */
 function cijferInBeeld(oud) {
   const p = $('#venster [data-cijferpil]');
@@ -1025,7 +1022,7 @@ function openGameAfronden(x) {
       <label class="lbl"><span>Plaatje (link, mag leeg)</span><input class="field" id="ga-plaatje" type="url" autocomplete="off" placeholder="https://"></label>` : ''}
     ${film ? `<div class="lbl"><span>Voor wie</span>${kiesPil('ga-wie', [[SAMEN, 'Samen'], ['mij', 'Mij']], g.wie, 'Voor wie')}</div>` : ''}
     <div class="lbl"><span>Status</span>${kiesPil('ga-status', Object.entries(s.status), g.status, 'Status')}</div>
-    <div class="lbl" id="ga-cijfer" hidden><span id="cijfer-tekst">${cijferKop(g.rating)}</span>${cijferPil(g.rating, 'ga')}</div>
+    <div class="lbl" id="ga-cijfer" hidden><span id="cijfer-tekst">${cijferKop(g.rating, film && g.wie === SAMEN)}</span>${cijferPil(g.rating, 'ga')}</div>
     <label class="lbl" id="ga-vond" hidden><span>Wat vond ik ervan (mag leeg)</span><textarea class="field" id="ga-notitie" rows="3"></textarea></label>
     ${film ? '' : `<h3 class="cat">Platforms</h3>
     <div class="items">${platformRijen(g.platforms, 'ga-pf')}</div>`}
@@ -1040,13 +1037,14 @@ function bewaarGame() {
   if (!film && gehad(g.status) && !g.platforms.length) return melding('Vink minstens één platform aan.');
   if (film && g.bronId && wikiMetBron(g.bronId, 'film').some(t => t.wie === wie)) return melding(`Staat al bij ${wie === SAMEN ? 'Samen' : 'Mij'}.`);
   const notitie = gehad(g.status) ? $('#ga-notitie').value.trim() : '', cijfer = gehad(g.status) ? g.rating : '';
-  const t = { id: 't' + nieuwId(), soort: S.wikiSoort, naam: g.naam, plaatje: g.plaatje, status: g.status, rating: film ? '' : cijfer, notitie: film ? '' : notitie,
+  const t = { id: 't' + nieuwId(), soort: S.wikiSoort, naam: g.naam, plaatje: g.plaatje, status: g.status, rating: film && wie !== SAMEN ? '' : cijfer, notitie: film ? '' : notitie,
     platform: g.platforms.slice().sort(opPlatform).join(', '), bronId: g.bronId, jaar: g.jaar, wie, gezienIn: film && g.status === 'finished' ? new Date().getFullYear() : '', toegevoegd: Date.now(), gewijzigd: Date.now() };
   sluitSheet();
   if (film) S.filmWie = g.wie;
   S.titelOpen = t.id; S.swipeOpen = null;
   bewaar('titels', [t]);
-  if (film && (cijfer !== '' || notitie)) bewaarOordeel(t, { cijfer, notitie });
+  const eigen = wie === SAMEN ? '' : cijfer;   // bij samen staat het cijfer al bij de film
+  if (film && (eigen !== '' || notitie)) bewaarOordeel(t, { cijfer: eigen, notitie });
   $('#scroller').scrollTop = 0;
   melding(`${t.naam} toegevoegd.`);
   haalUit();
@@ -1631,21 +1629,23 @@ function bewaarZelf() {
   melding(`${naam} toegevoegd.`);
 }
 /* Cijfer: schuivende keuzepil, elke tik slaat meteen op */
-function openRating(id) {
-  S.ratingVoor = id;
+/** ons = het cijfer van samen (film), anders je eigen cijfer. */
+function openRating(id, ons = false) {
+  S.ratingVoor = id; S.ratingOns = ons;
   tekenRating();
 }
 function tekenRating() {
-  const r = mijnOordeel(titel(S.ratingVoor)).cijfer, leeg = r === '' || r == null;
+  const t = titel(S.ratingVoor), r = S.ratingOns ? t.rating : mijnOordeel(t).cijfer, leeg = r === '' || r == null;
   const p = $('#venster').hidden ? null : $('#venster [data-cijferpil]'), oud = p ? p.scrollLeft : null;
-  const html = `<h4 id="cijfer-tekst">${cijferKop(r)}</h4>
+  const html = `<h4 id="cijfer-tekst">${cijferKop(r, S.ratingOns)}</h4>
     ${cijferPil(r, 'rating')}
     <div class="acts"><button type="button" class="btn soft wide" data-act="rating-wis"${leeg ? ' disabled' : ''}>Wis cijfer</button></div>`;
   if ($('#venster').hidden) openSheet(html); else $('#venster-inhoud').innerHTML = html;
   cijferInBeeld(oud);
 }
 function zetRating(waarde) {
-  bewaarOordeel(titel(S.ratingVoor), { cijfer: waarde });
+  if (S.ratingOns) bewaar('titels', [{ id: S.ratingVoor, rating: waarde }]);
+  else bewaarOordeel(titel(S.ratingVoor), { cijfer: waarde });
   tekenRating();
 }
 function openDeelWijzig(id) {
@@ -1727,11 +1727,12 @@ const ACTIES = {
     melding(was ? `Status: ${statusNaam(statusVan(t))}` : `${t.naam} op Gestopt gezet.`, 'Ongedaan maken', () => bewaar('titels', [{ id, status: was ? GESTOPT : '' }]));
   },
   'rating-open': (b, id) => openRating(id),
+  'rating-ons': (b, id) => openRating(id, true),
   'rating-cijfer': (b, n) => zetRating(Number(n) / 10),
   'ga-cijfer': (b, n) => {
     S.nieuwGame.rating = Number(n) / 10;
     b.parentNode.querySelectorAll('button').forEach(x => { x.classList.toggle('gekozen', x === b); x.setAttribute('aria-pressed', x === b); });
-    $('#cijfer-tekst').textContent = cijferKop(S.nieuwGame.rating);
+    $('#cijfer-tekst').textContent = cijferKop(S.nieuwGame.rating, S.wikiSoort === 'film' && S.nieuwGame.wie === SAMEN);
   },
   'rating-wis': () => zetRating(''),
   'deel-klap': (b, id) => { const t = S.titelOpen; S.uitklap[t] = openSeizoen(t) === id ? null : id; teken(); },
@@ -1778,7 +1779,7 @@ const ACTIES = {
   },
   'game-zelf': () => openGameAfronden(null),
   'ga-status': (b, id) => { S.nieuwGame.status = id; zetGekozen(b); $('#ga-cijfer').hidden = $('#ga-vond').hidden = !gehad(id); if (gehad(id)) cijferInBeeld(); },
-  'ga-wie': (b, id) => { S.nieuwGame.wie = id; zetGekozen(b); },
+  'ga-wie': (b, id) => { S.nieuwGame.wie = id; zetGekozen(b); $('#cijfer-tekst').textContent = cijferKop(S.nieuwGame.rating, id === SAMEN); },
   'ga-pf': (b, p) => { const g = S.nieuwGame; g.platforms = wisselRij(b) ? g.platforms.concat(p) : g.platforms.filter(x => x !== p); },
   'game-bewaar': bewaarGame,
   'game-plaatje': (b, id) => openGamePlaatjes(id),
