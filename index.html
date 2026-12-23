@@ -674,7 +674,6 @@ async function ververs(t) {
 const AFLOPEN = [['finished', 'Uitgespeeld'], [GESTOPT, 'Gestopt']];
 const afloopNaam = id => (AFLOPEN.find(a => a[0] === id) || AFLOPEN[0])[1];
 const gameTitels = () => D().titels.filter(t => t.soort === 'game');
-/* Filter rechtsboven (Syztem K4): welke platforms (leeg = alle) en of de lijst per platform gegroepeerd is. Bewaard in Instellingen. */
 const gameInst = id => ((D().instellingen || []).find(x => x.id === id) || {}).waarde || '';
 /* Platforms: je eigen lijst in Instellingen, alfabetisch. Een game kan er meer hebben (in de Sheet: "PlayStation 5, Pc"). */
 const START_PLATFORMS = ['PlayStation 1', 'PlayStation 2', 'PlayStation 3', 'PlayStation 4', 'PlayStation 5', 'PSP', 'PS Vita',
@@ -688,12 +687,10 @@ const eigenPlatforms = () => gameInst('platforms') ? lijstUit(gameInst('platform
 const allePlatforms = () => [...new Set(eigenPlatforms().concat(gameTitels().flatMap(platformsVan)))].sort(opPlatform);
 const bewaarPlatforms = lijst => bewaar('instellingen', [{ id: 'platforms', waarde: [...new Set(lijst)].sort(opPlatform).join(', ') }]);
 const gamesOp = p => gameTitels().filter(t => platformsVan(t).includes(p));
-/** Platforms aanvinken (Syztem A, tikrondje): in het toevoegvenster, op de detailpagina en in het filter. */
+/** Platforms aanvinken (Syztem A, tikrondje): in het toevoegvenster en op de detailpagina. */
 const platformRijen = (gekozen, act) => allePlatforms().map(p => { const aan = gekozen.includes(p);
   return `<button type="button" class="item${aan ? ' on' : ''}" data-act="${act}" data-id="${esc(p)}" aria-pressed="${aan}"><span class="check"><span class="vinkknop">${PLUS_RONDJE()}</span><span class="pname">${esc(p)}</span></span></button>`; }).join('');
 const wisselRij = b => { const aan = b.classList.toggle('on'); b.setAttribute('aria-pressed', aan); return aan; };
-const gamePlatforms = () => gameInst('games-platforms').split(',').filter(p => p && allePlatforms().includes(p));
-const gameGroeperen = () => gameInst('games-groeperen') !== 'uit';
 const tekstMetRegels = s => esc(s).replace(/\n/g, '<br>');
 /** Keuzepil (Syztem O1) in een venster; zetGekozen wisselt de keuze zonder het venster opnieuw te tekenen. */
 const kiesPil = (act, opties, waarde, label) => `<div class="keuzepil in-venster" role="group" aria-label="${esc(label)}">${opties.map(([id, n]) => `<button type="button"${id === waarde ? ' class="gekozen"' : ''} aria-pressed="${id === waarde}" data-act="${act}" data-id="${esc(id)}">${esc(n)}</button>`).join('')}</div>`;
@@ -705,9 +702,8 @@ function tekenGames() {
   $('#actieknop').hidden = false; $('#actieknop').setAttribute('aria-label', 'Game toevoegen');
   const alle = gameTitels();
   if (!alle.length) { $('#main').innerHTML = `<div class="empty"><strong>Nog geen games</strong>Tik onderin op + om een game toe te voegen die je hebt uitgespeeld of waarmee je bent gestopt.</div>`; return; }
-  const pf = gamePlatforms(), groeperen = gameGroeperen(), filterAan = pf.length > 0 || !groeperen, zoekt = S.gameZoek != null;
-  $('#topextra').innerHTML = `<button type="button" class="round${filterAan ? ' aan' : ''}" data-act="game-filters" aria-label="Platforms en groeperen${filterAan ? ', filter staat aan' : ''}">${ico('schuifjes')}</button>
-    <button type="button" class="round${zoekt ? ' aan' : ''}" data-act="game-zoek" aria-pressed="${zoekt}" aria-label="${zoekt ? 'Zoeken sluiten' : 'Zoek in je games'}">${ico('zoeken')}</button>`;
+  const zoekt = S.gameZoek != null;
+  $('#topextra').innerHTML = `<button type="button" class="round${zoekt ? ' aan' : ''}" data-act="game-zoek" aria-pressed="${zoekt}" aria-label="${zoekt ? 'Zoeken sluiten' : 'Zoek in je games'}">${ico('zoeken')}</button>`;
   if (zoekt) {
     // Zoeken (Syztem K4 + O3): het zoekveld staat op de plek van de keuzepil en zoekt in al je games
     const had = document.activeElement && document.activeElement.id === 'gs-zoek';
@@ -715,15 +711,13 @@ function tekenGames() {
     if (had) $('#gs-zoek').focus();
     return tekenGameTreffers();
   }
-  const ts = alle.filter(t => !pf.length || platformsVan(t).some(p => pf.includes(p)));
-  if (!ts.length) { $('#main').innerHTML = `<div class="empty"><strong>Geen games op ${pf.length === 1 ? esc(pf[0]) : 'deze platforms'}</strong>Kies rechtsboven andere platforms.<br><button type="button" class="btn" data-act="game-filter-wis">Alle platforms</button></div>`; return; }
   // Geen keuzepil (besluit Kas, 16 december 2026): het overzicht toont alles; Gestopt staat als bijregel in de lijsten
-  const lijst = ts;
+  const lijst = alle;
   const kern = (b, i, c) => `<div><b>${b}</b><i>${c ? `<span class="bol" style="--c:${c}"></span>` : ''}${i}</i></div>`;
   const gestopt = lijst.filter(isGestopt).length;
   let h = `<div class="getallen">${kern(lijst.length, 'games')}${kern(gestopt, 'gestopt', stKleur(GESTOPT))}</div>`;
   // Overzicht (Syztem 1.4, hoofdstuk 4): Alles en de platforms als menurij met posterstapel (top 3 op cijfer) en aantal.
-  // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer. Groeperen uit = alleen Alles.
+  // Een game met twee platforms telt bij beide; de getallen hierboven tellen hem één keer.
   // Per rij een balk in delen (Syztem 1.5): uitgespeeld en gestopt in hun statuskleur, met de aantallen eronder
   const groepRij = (id, naam, ts) => {
     const st = ts.filter(isGestopt).length, uit = ts.length - st, pr = n => Math.round(n / ts.length * 1000) / 10;
@@ -732,22 +726,19 @@ function tekenGames() {
     return `<button type="button" class="nav-row met-stapel" data-act="game-lijst" data-id="${esc(id)}"><span class="poster-stapel">${ts.slice().sort(opCijfer).slice(0, 3).map(t => posterHtml(t)).join('')}</span><span><span class="pname">${esc(naam)}</span><span class="balk delen">${delen}</span><span class="pmeta">${meta}</span></span><span></span><span class="chev2"></span></button>`;
   };
   h += `<div class="group">${groepRij(GAME_ALLES, 'Alles', lijst)}</div>`;
-  if (groeperen) {
-    const rijen = allePlatforms().map(p => [p, p, gamesInLijst(lijst, p)]).filter(x => x[2].length)
-      .sort((a, b) => (b[2].length - a[2].length) || opPlatform(a[0], b[0]));
-    const zonder = gamesInLijst(lijst, GAME_ZONDER);
-    if (zonder.length) rijen.push([GAME_ZONDER, 'Zonder platform', zonder]);
-    h += `<h3 class="cat">Platforms</h3><div class="group">${rijen.map(x => groepRij(...x)).join('')}</div>`;
-  }
+  const rijen = allePlatforms().map(p => [p, p, gamesInLijst(lijst, p)]).filter(x => x[2].length)
+    .sort((a, b) => (b[2].length - a[2].length) || opPlatform(a[0], b[0]));
+  const zonder = gamesInLijst(lijst, GAME_ZONDER);
+  if (zonder.length) rijen.push([GAME_ZONDER, 'Zonder platform', zonder]);
+  h += `<h3 class="cat">Platforms</h3><div class="group">${rijen.map(x => groepRij(...x)).join('')}</div>`;
   $('#main').innerHTML = h;
 }
-/* Sublijst: Alles of één platform, op cijfer, met dezelfde rijen als altijd. Volgt het filter van het overzicht. */
+/* Sublijst: Alles of één platform, op cijfer, met dezelfde rijen als altijd. */
 const GAME_ALLES = '*', GAME_ZONDER = '-';
 const gamesInLijst = (lijst, id) => id === GAME_ALLES ? lijst : lijst.filter(t => id === GAME_ZONDER ? !platformsVan(t).length : platformsVan(t).includes(id));
 const gameLijstNaam = id => id === GAME_ALLES ? 'Alles' : id === GAME_ZONDER ? 'Zonder platform' : id;
 function tekenGameLijst() {
-  const pf = gamePlatforms();
-  const lijst = gamesInLijst(gameTitels().filter(t => !pf.length || platformsVan(t).some(p => pf.includes(p))), S.gameLijst);
+  const lijst = gamesInLijst(gameTitels(), S.gameLijst);
   if (!lijst.length) { S.gameLijst = null; return tekenGames(); }
   zetKop(gameLijstNaam(S.gameLijst), 'Games');
   const rij = t => veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}${rijTekst(t.naam, [isGestopt(t) ? 'Gestopt' : '', S.gameLijst === GAME_ALLES ? platformsVan(t).join(' · ') : ''].filter(Boolean).join(' · '))}${cijferChip(t)}</div>`);
@@ -772,16 +763,6 @@ function tekenGameTreffers() {
     return veegTitel(t, `<div class="check met-poster" data-act="titel-open" data-id="${t.id}">${posterHtml(t)}<span><span class="pname">${naamHtml(t.naam)}</span>${meta ? `<span class="pmeta">${esc(meta)}</span>` : ''}</span>${cijferChip(t)}</div>`);
   };
   $('#main').innerHTML = `${q ? '' : '<h3 class="cat">Op naam</h3>'}<div class="items">${ts.map(rij).join('')}</div>`;
-}
-/** Filtervenster: groeperen aan/uit (Syztem A4) en platforms aanvinken met het tikrondje (Syztem A, zoals bij de reeks). Elke tik slaat meteen op. */
-function tekenGameFilters() {
-  const pf = gamePlatforms();
-  const html = `<h4>Filter</h4>
-    <label class="schakel"><span>Per platform groeperen</span><input type="checkbox" id="gf-groep"${gameGroeperen() ? ' checked' : ''}></label>
-    <h3 class="cat">Platforms</h3>
-    <div class="items">${platformRijen(pf, 'game-pf')}</div>
-    <p class="note">${pf.length ? `${pf.length} van ${allePlatforms().length} platforms aangevinkt.` : 'Niets aangevinkt: je ziet alle platforms.'}</p>`;
-  if ($('#venster').hidden) openSheet(html); else $('#venster-inhoud').innerHTML = html;
 }
 /** Detailpagina van een game: poster, afloop, cijfer, platform en wat je ervan vond. */
 function tekenGame() {
@@ -1713,13 +1694,6 @@ const ACTIES = {
   'ga-afloop': (b, id) => { S.nieuwGame.status = id; zetGekozen(b); },
   'ga-pf': (b, p) => { const g = S.nieuwGame; g.platforms = wisselRij(b) ? g.platforms.concat(p) : g.platforms.filter(x => x !== p); },
   'game-bewaar': bewaarGame,
-  'game-filters': () => tekenGameFilters(),
-  'game-pf': (b, p) => {
-    const pf = gamePlatforms(), nieuw = pf.includes(p) ? pf.filter(x => x !== p) : pf.concat(p);
-    bewaar('instellingen', [{ id: 'games-platforms', waarde: allePlatforms().filter(x => nieuw.includes(x)).join(',') }]);
-    tekenGameFilters();
-  },
-  'game-filter-wis': () => bewaar('instellingen', [{ id: 'games-platforms', waarde: '' }]),
   'game-plaatje': (b, id) => openGamePlaatjes(id),
   'game-platform': (b, id) => { S.gameVoor = id; openSheet(`<h4>Platforms</h4><div class="items">${platformRijen(platformsVan(titel(id)), 'game-pf-zet')}</div>`); },
   'game-pf-zet': (b, p) => {
@@ -1740,11 +1714,9 @@ const ACTIES = {
     if (!n || n === p) return;
     if (n.includes(',')) return melding('Een platform kan geen komma hebben.');
     if (allePlatforms().some(x => x !== p && opPlatform(x, n) === 0)) return melding(`${n} staat er al.`);
-    // Mee met de naam: alle games met dit platform en het filter
+    // Mee met de naam: alle games met dit platform
     const games = gamesOp(p).map(t => ({ id: t.id, platform: [...new Set(platformsVan(t).map(x => x === p ? n : x))].sort(opPlatform).join(', ') }));
     if (games.length) bewaar('titels', games);
-    const pf = lijstUit(gameInst('games-platforms'));
-    if (pf.includes(p)) bewaar('instellingen', [{ id: 'games-platforms', waarde: pf.map(x => x === p ? n : x).join(',') }]);
     bewaarPlatforms(allePlatforms().map(x => x === p ? n : x));
   },
   'platform-weg': async (b, p) => {
@@ -1813,7 +1785,6 @@ document.addEventListener('change', e => {
   const d = D().delen.find(x => x.id === id);
   bewaarDelen(d.titelId, [{ id, gezien: Math.min(beschikbaar(d), Math.max(0, Math.round(getal(e.target.value)))) }]);
 });
-document.addEventListener('change', e => { if (e.target.id === 'gf-groep') bewaar('instellingen', [{ id: 'games-groeperen', waarde: e.target.checked ? 'aan' : 'uit' }]); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && ['al-zoek', 'gm-zoek', 'gs-zoek', 'bk-zoek', 'bs-zoek'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); }
   if (e.key === 'Enter' && e.target.dataset && e.target.dataset.aflInvoer) e.target.blur();
